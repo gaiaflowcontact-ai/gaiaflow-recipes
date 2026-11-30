@@ -84,6 +84,38 @@ def tidy_steps(t):
     return "\n".join(out).strip()
 
 
+def parse_qty(s):
+    """0.25、1/4、1 1/2 → 數字；看不懂回傳 None。"""
+    s = s.strip()
+    m = re.fullmatch(r"(\d+)\s+(\d+)\s*/\s*(\d+)", s)
+    if m:
+        return int(m.group(1)) + int(m.group(2)) / int(m.group(3))
+    m = re.fullmatch(r"(\d+)\s*/\s*(\d+)", s)
+    if m:
+        return int(m.group(1)) / int(m.group(2))
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def apply_memo(it, memo):
+    """配料檔「備註」欄：
+       名稱            → 只換名稱
+       名稱, 數量      → 換名稱和數量（單位用原本的）
+       名稱, 數量, 單位 → 換名稱、數量、單位（數量跟著倍數換算）
+       其他            → 整段當名稱"""
+    parts = [p.strip() for p in re.split(r"[,，]", memo)]
+    q = parse_qty(parts[1]) if len(parts) in (2, 3) and parts[0] else None
+    it["orig"] = it["name"]
+    if q is None:
+        it["name"] = memo
+        return
+    it["name"] = parts[0]
+    it["q"] = q
+    it["qu"] = parts[2] if len(parts) == 3 and parts[2] else it["unit"]
+
+
 def read_prep(path):
     wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
     rows = [list(r) for r in wb["成本"].iter_rows(values_only=True)]
@@ -96,18 +128,24 @@ def read_prep(path):
         return next((r for r in rows if any(isinstance(x, str) and x.strip().startswith(prefix) for x in r)), None)
     start = next(i for i, r in enumerate(rows) if "Ingredients" in r) + 1
     end = next((i for i, r in enumerate(rows) if any(isinstance(x, str) and x.startswith("材料總重量") for x in r)), len(rows))
+    memo_hdr = next((r for r in rows[:start] if "備註" in r), None)
+    memo_col = memo_hdr.index("備註") if memo_hdr else None
     items = []
     for r in rows[start:end]:
         iid, name, amt, unit = (r + [None] * 5)[1:5]
         g = num(amt)
         if not name and g is None:
             continue
-        items.append({
+        it = {
             "id": str(iid).strip() if iid else "",
             "name": str(name).strip() if name else "",
             "g": g,
             "unit": str(unit).strip() if unit else "g",
-        })
+        }
+        memo = r[memo_col] if memo_col is not None and memo_col < len(r) else None
+        if memo not in (None, ""):
+            apply_memo(it, str(memo).strip())
+        items.append(it)
     def first_num(prefix):
         r = label_row(prefix)
         if not r:
@@ -170,7 +208,7 @@ def build(root):
         p["name"] = p["name"] or stem.split("_", 1)[-1]
         p["cats"] = [list(c) for c in cats]
         for it in p["items"]:
-            if it["name"] in names:
+            if "orig" not in it and it["name"] in names:  # 備註優先，沒有備註才用顯示名稱對照
                 it["orig"], it["name"] = it["name"], names[it["name"]]
         recipes.append(p)
     recipes.sort(key=lambda r: int(r["id"][4:]))

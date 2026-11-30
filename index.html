@@ -260,6 +260,19 @@ async function toggleWake(btn) {
   } catch (e) { btn.textContent = "這支手機不支援"; }
 }
 
+const isGram = u => /^(g|kg|ml|l|克|公克|毫升|公升)$/i.test(String(u).trim());
+function fmtQty(v) {
+  // 量匙、杯等用分數顯示：0.25 → ¼、1.5 → 1½；湊不成常見分數就用小數
+  if (v == null || isNaN(v)) return "";
+  const F = [[1/8,"⅛"],[1/4,"¼"],[1/3,"⅓"],[3/8,"⅜"],[1/2,"½"],[5/8,"⅝"],[2/3,"⅔"],[3/4,"¾"],[7/8,"⅞"]];
+  let w = Math.floor(v + 1e-9), f = v - w;
+  if (f < 0.02) return String(w);
+  if (f > 0.98) return String(w + 1);
+  const hit = F.find(([x]) => Math.abs(f - x) < 0.02);
+  if (hit) return (w ? w : "") + hit[1];
+  return (Math.round(v * 100) / 100).toString();
+}
+
 function fmtSteps(t) {
   // 「PART 1」「步驟」這類小標題：粗體加底線
   return String(t).split("\n").map(l => /^\s*(PART\s*\d|步驟)/i.test(l) ? `<b class="sh">${esc(l)}</b>` : esc(l)).join("\n");
@@ -297,11 +310,15 @@ function showRecipe(r) {
       const nm = it.name || "（未填名稱）";
       const name = sub ? `<a href="#${esc(sub.id)}">${esc(nm)} ›</a>` : esc(nm);
       const pct = isG ? (it.g / base * 100) : null;
-      const amt = it.g == null ? "" : fmt(it.g * k);
+      const hasQ = it.q != null;               // 備註寫了「名稱, 數量, 單位」
+      const u = hasQ ? (it.qu || it.unit || "g") : (it.unit || "g");
+      const show = v => isGram(u) ? fmt(v) : fmtQty(v);
+      const origV = hasQ ? it.q : it.g;
+      const amt = origV == null ? "" : show(origV * k);
       rows += `<tr data-i="${idx}" class="${done.has(idx) ? "done" : ""}"><td><div class="iname">${name}</div></td>
         <td class="pct">${pct == null ? "" : (pct < 1 ? pct.toFixed(2) : pct.toFixed(1)) + "%"}</td>
-        <td class="orig">${it.g == null ? "" : fmt(it.g) + " " + esc(it.unit || "g")}</td>
-        <td class="amt">${amt}${amt ? `<small>${esc(it.unit || "g")}</small>` : ""}</td></tr>`;
+        <td class="orig">${origV == null ? "" : show(origV) + " " + esc(u)}</td>
+        <td class="amt">${amt}${amt ? `<small>${esc(u)}</small>` : ""}</td></tr>`;
     });
     rows += `<tr class="tot"><td>合計</td><td class="pct">100%</td><td class="orig">${fmt(base)} g</td><td class="amt">${fmt(target)}<small>g</small></td></tr>`;
     tb.innerHTML = rows;
