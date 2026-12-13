@@ -425,23 +425,21 @@ function showRecipe(r) {
   const defrow = document.getElementById("defrow");
   function showDefault() {
     const dm = defaultMul(r);
-    quick.forEach(b => b.classList.toggle("def", dm != null && Math.abs(+b.dataset.m - dm) < 0.001));
+    quick.forEach(b => b.classList.toggle("def", Math.abs(+b.dataset.m - (dm || 1)) < 0.001));
     if (!touched && !anchor && dm !== applied) { target = base * (dm || 1); applied = dm; sync(); }
-    defrow.innerHTML = dm != null
-      ? `<span class="dchip">★ 預設 ×${r2(dm)}</span>${canEdit() ? `<button id="defedit">改</button>` : ""}`
-      : (canEdit() && EDITS_READY ? `<button id="defedit">設定預設倍數</button>` : "");
+    defrow.innerHTML = `<span class="dchip">★ 預設 ×${r2(dm || 1)}</span>${canEdit() ? `<button id="defedit">改</button>` : ""}`;
     const de = document.getElementById("defedit"); if (de) de.onclick = askDefault;
   }
   function askDefault() {
     const dm = defaultMul(r);
-    let pick = dm || r2(target / base);
+    let pick = dm || 1;
     const d = document.createElement("div");
     d.className = "dlg";
     d.innerHTML = `<div class="box"><h3>${esc(r.name)}平常做幾倍？</h3>
       <div class="mq">${[0.5, 1, 2, 3, 4].map(m => `<button data-m="${m}">×${m}</button>`).join("")}</div>
       <div class="row"><span style="white-space:nowrap">或自訂</span><input id="dv" type="number" inputmode="decimal" min="0" step="any"><b>倍</b></div>
       <div class="emsg" id="dmsg"></div>
-      <div class="btns">${dm != null ? `<button id="dclear">清除預設</button>` : ""}<button id="dc">取消</button><button class="go" id="dgo">送出</button></div></div>`;
+      <div class="btns"><button id="dc">取消</button><button class="go" id="dgo">送出</button></div></div>`;
     document.body.appendChild(d);
     const inp = d.querySelector("#dv"), msg = d.querySelector("#dmsg"), mq = d.querySelectorAll(".mq button");
     const mark = () => { mq.forEach(b => b.classList.toggle("on", Math.abs(+b.dataset.m - pick) < 0.001)); };
@@ -467,7 +465,6 @@ function showRecipe(r) {
       if (!(pick > 0)) { msg.style.color = "#b3261e"; msg.textContent = "請選一個倍數"; return; }
       save(Math.abs(pick - 1) < 0.001 ? null : pick);
     };
-    const dcl = d.querySelector("#dclear"); if (dcl) dcl.onclick = () => save(null);
   }
   draw();
   CUR = r;
