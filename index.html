@@ -90,11 +90,10 @@ tr.anch td{background:#fff8e1}
 .dlg .btns button.go{background:var(--green);color:#fff;border-color:var(--green)}
 .steps .head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .steps .head h3{margin:0}
-.steps .head button{margin-left:auto;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:13px}
-.pend{font-size:12px;color:#7a5a00;background:#fff3cd;border-radius:8px;padding:6px 10px;margin-bottom:8px}
-.pend button{border:none;background:none;color:#7a5a00;text-decoration:underline;font-size:12px;padding:0 0 0 6px}
+.steps .hbtns{margin-left:auto;display:flex;align-items:center;gap:6px}
+.steps .head button{padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:13px}
+.steps .head button.lnk{border:none;background:none;color:var(--muted);text-decoration:underline;padding:5px 4px}
 .steps textarea{width:100%;min-height:260px;padding:10px;border-radius:10px;border:1px solid var(--line);font:inherit;font-size:15px;line-height:1.6;resize:vertical;background:#fff}
-.steps .ename{width:100%;margin-top:8px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);font-size:15px}
 .steps .ebtns{display:flex;gap:8px;margin-top:8px}
 .steps .ebtns button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:15px}
 .steps .ebtns button.go{background:var(--green);color:#fff;border-color:var(--green)}
@@ -418,7 +417,6 @@ function showRecipe(r) {
 
 // ---------- 網站上編輯做法：加密後存成 GitHub Issues 的留言 ----------
 const EDIT_TITLE = "notes";
-const KEY_NAME = "gf-edit-name";
 let CUR = null, EDITKEY = null, EDITS = [], EDIT_ISSUE = null, EDITS_READY = false, EXCELHASH = {};
 const normSteps = t => String(t || "").replace(/\r/g, "").split("\n").map(x => x.trim()).filter(Boolean).join("\n");
 async function hashSteps(t) {
@@ -503,9 +501,7 @@ function renderSteps(r, showOrig) {
   if (!box || CUR !== r) return;
   const p = pendingFor(r);
   const text = p && !showOrig ? p.text : r.steps;
-  const when = p ? new Date(p.t).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric" }) : "";
-  box.innerHTML = `<div class="head"><h3>做法</h3>${canEdit() ? `<button id="editbtn">${text ? "編輯" : "新增做法"}</button>` : ""}</div>
-    ${p ? `<div class="pend">${showOrig ? "目前顯示的是 Excel 原本的版本" : `網站上修改過，尚未寫回 Excel（${esc(p.name || "未署名")}，${esc(when)}）`}<button id="togorig">${showOrig ? "看修改後" : "看原本的"}</button></div>` : ""}
+  box.innerHTML = `<div class="head"><h3>做法</h3><span class="hbtns">${p ? `<button id="togorig" class="lnk">${showOrig ? "看目前的" : "看原本的"}</button>` : ""}${canEdit() ? `<button id="editbtn">${text ? "編輯" : "新增做法"}</button>` : ""}</span></div>
     ${text ? `<pre>${fmtSteps(tidySteps(text))}</pre>` : `<div class="none">做法還沒補上。</div>`}`;
   const t = document.getElementById("togorig"); if (t) t.onclick = () => renderSteps(r, !showOrig);
   const eb = document.getElementById("editbtn"); if (eb) eb.onclick = () => editSteps(r, p ? p.text : (r.steps || ""));
@@ -514,11 +510,10 @@ function editSteps(r, text) {
   const box = document.getElementById("stepsbox");
   box.innerHTML = `<div class="head"><h3>編輯做法</h3></div>
     <textarea id="etext"></textarea>
-    <input class="ename" id="ename" placeholder="你的名字（選填）">
     <div class="ebtns"><button id="ecancel">取消</button><button class="go" id="esave">送出</button></div>
     <div class="emsg" id="emsg"></div>`;
-  const ta = document.getElementById("etext"), nm = document.getElementById("ename"), msg = document.getElementById("emsg");
-  ta.value = text; nm.value = store.get(KEY_NAME) || "";
+  const ta = document.getElementById("etext"), msg = document.getElementById("emsg");
+  ta.value = text;
   document.getElementById("ecancel").onclick = () => renderSteps(r);
   document.getElementById("esave").onclick = async () => {
     const newText = ta.value.replace(/\s+$/, "");
@@ -526,8 +521,7 @@ function editSteps(r, text) {
     if (normSteps(newText) === normSteps(text)) { msg.textContent = "內容沒有改變"; return; }
     const btn = document.getElementById("esave"); btn.disabled = true; msg.style.color = "var(--muted)"; msg.textContent = "送出中…";
     try {
-      const e = { id: r.id, text: newText, name: nm.value.trim(), t: new Date().toISOString(), base: EXCELHASH[r.id] || await hashSteps(r.steps) };
-      store.set(KEY_NAME, e.name);
+      const e = { id: r.id, text: newText, t: new Date().toISOString(), base: EXCELHASH[r.id] || await hashSteps(r.steps) };
       const n = await findIssue(true);
       const res = await gh(`/issues/${n}/comments`, { method: "POST", body: JSON.stringify({ body: await sealEdit(e) }) });
       if (!res.ok) throw new Error("送出失敗（" + res.status + "）");
