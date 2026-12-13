@@ -138,7 +138,6 @@ const KEY_PW = "gf-recipe-pw";
 const KEY_TAB = "gf-recipe-tab";
 let DATA = null;
 let state = { tab: "冷台", q: "" };
-try { state.tab = localStorage.getItem(KEY_TAB) || "冷台"; } catch (e) {}
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -271,7 +270,7 @@ function showList() {
   </div>`;
   const qi = document.getElementById("q");
   qi.oninput = () => { state.q = qi.value; const pos = qi.selectionStart; showList(); const n = document.getElementById("q"); n.focus(); n.setSelectionRange(pos, pos); };
-  document.querySelectorAll(".tab").forEach(b => b.onclick = () => { state.tab = b.dataset.s; state.q = ""; store.set(KEY_TAB, state.tab); showList(); window.scrollTo(0, 0); });
+  document.querySelectorAll(".tab").forEach(b => b.onclick = () => { state.tab = b.dataset.s; state.q = ""; showList(); window.scrollTo(0, 0); });
   document.getElementById("logout").onclick = () => { store.del(KEY_PW); DATA = null; showLock(); };
 }
 
