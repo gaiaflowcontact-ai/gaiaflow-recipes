@@ -56,9 +56,9 @@ h2.sec{font-size:14px;color:var(--muted);margin:20px 2px 8px;font-weight:600;let
 .sg input::-webkit-inner-spin-button,.sg input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .sg input{-moz-appearance:textfield;appearance:textfield;padding:6px 5px;border-radius:8px;border:1px solid #c9d6c3;font-size:16px;font-weight:700;text-align:right;background:#fff}
 #tg{width:60px;padding:5px 4px!important;font-size:14px!important}#mul{width:32px;padding:5px 4px!important;font-size:15px!important}
-.defc{display:flex;align-items:center;flex:none;gap:4px}
-.dchip{display:flex;align-items:center;background:#fbeccd;color:#6b4300;border-radius:99px;padding:3px 9px;font-size:13px;white-space:nowrap}
-.dchip input{-moz-appearance:textfield;appearance:textfield;width:2ch;min-width:2ch;box-sizing:content-box;border:1px solid transparent;background:transparent;color:#6b4300;font-size:13px;font-weight:700;padding:0 1px;border-radius:5px;text-align:left}
+.defc{display:flex;align-items:center;flex:none;gap:2px;margin-right:10px}
+.dchip{display:flex;align-items:center;background:#fbeccd;color:#6b4300;border-radius:99px;padding:3px 6px 3px 9px;font-size:13px;white-space:nowrap}
+.dchip input{-moz-appearance:textfield;appearance:textfield;width:2ch;min-width:0;box-sizing:content-box;border:1px solid transparent;background:transparent;color:#6b4300;font-size:13px;font-weight:700;padding:0 1px;border-radius:5px;text-align:left}
 .dchip input::-webkit-inner-spin-button,.dchip input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .dchip input:focus{background:#fff;border-color:#e3c27e;outline:none;text-align:right}
 .deflnk{border:none;background:none;color:var(--muted);text-decoration:underline;font-size:13px;padding:2px 1px}
@@ -429,7 +429,7 @@ function showRecipe(r) {
     if (!defFocused) { defv.value = r2(dm); fitDef(); }
     if (!touched && !anchor && dm !== applied) { target = base * dm; applied = dm; sync(); }
   }
-  const fitDef = () => { defv.style.width = Math.max(1.2, String(defv.value).length * 0.62 + 0.3) + "em"; };
+  const fitDef = () => { defv.style.width = Math.max(1.2, String(defv.value).length * 0.6 + 0.1) + "em"; };
   defv.addEventListener("input", fitDef);
   let justF = false;
   defv.addEventListener("focus", () => { defFocused = true; justF = true; if (!defv.readOnly) setTimeout(() => defv.select(), 0); });
