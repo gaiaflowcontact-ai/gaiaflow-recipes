@@ -55,9 +55,13 @@ h2.sec{font-size:14px;color:var(--muted);margin:20px 2px 8px;font-weight:600;let
 .sg{display:flex;align-items:center;gap:3px;font-size:14px;font-weight:600;color:var(--green);flex:none}
 .sg input::-webkit-inner-spin-button,.sg input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .sg input{-moz-appearance:textfield;appearance:textfield;padding:6px 5px;border-radius:8px;border:1px solid #c9d6c3;font-size:16px;font-weight:700;text-align:right;background:#fff}
-#tg{width:66px}#mul{width:42px}#defv{width:38px;border-color:#e3c27e}
-.sg.def{color:#8a5a00;background:#fbeccd;border-radius:10px;padding:0 4px 0 7px}
-.sg.def input[readonly]{border-color:transparent;background:transparent}
+#tg{width:60px;padding:5px 4px!important;font-size:14px!important}#mul{width:32px;padding:5px 4px!important;font-size:15px!important}
+.defc{display:flex;align-items:center;flex:none;gap:4px}
+.dchip{display:flex;align-items:center;background:#fbeccd;color:#6b4300;border-radius:99px;padding:3px 9px;font-size:13px;white-space:nowrap}
+.dchip input{-moz-appearance:textfield;appearance:textfield;width:2ch;min-width:2ch;box-sizing:content-box;border:1px solid transparent;background:transparent;color:#6b4300;font-size:13px;font-weight:700;padding:0 1px;border-radius:5px;text-align:left}
+.dchip input::-webkit-inner-spin-button,.dchip input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.dchip input:focus{background:#fff;border-color:#e3c27e;outline:none;text-align:right}
+.deflnk{border:none;background:none;color:var(--muted);text-decoration:underline;font-size:13px;padding:2px 1px}
 .quick{display:flex;gap:2px;flex:none}
 .quick button{padding:6px 6px;border-radius:99px;border:1px solid #c9d6c3;background:#fff;font-size:13px;line-height:1}
 .quick button.on{background:var(--green);color:#fff;border-color:var(--green)}
@@ -317,7 +321,7 @@ function showRecipe(r) {
     </header>
     <div class="rhead"><h1>${esc(r.name)}</h1>${chips}<span class="rid">${esc(r.id)}</span></div>
     <div class="stick"><div class="scaler">
-      <span class="sg def">★<input id="defv" type="number" inputmode="decimal" min="0" step="any" value="1" aria-label="預設倍數"></span>
+      <span class="defc"><span class="dchip">★ 預設 ×<input id="defv" type="number" inputmode="decimal" min="0" step="any" value="1" aria-label="預設倍數"></span><button class="deflnk" id="defedit">改</button></span>
       <span class="quick">${[1, 2, 3].map(m => `<button data-m="${m}" class="${m === 1 ? "on" : ""}">×${m}</button>`).join("")}</span>
       <span class="sg"><input id="mul" type="number" inputmode="decimal" min="0" step="any" value="1">倍</span>
       <span class="sg"><input id="tg" type="number" inputmode="decimal" min="0" step="any" value="${Math.round(base * 10) / 10}">g</span>
@@ -421,9 +425,12 @@ function showRecipe(r) {
   function showDefault() {
     const dm = defaultMul(r) || 1;
     defv.readOnly = !canEdit();
-    if (!defFocused) defv.value = r2(dm);
+    document.getElementById("defedit").style.display = canEdit() ? "" : "none";
+    if (!defFocused) { defv.value = r2(dm); fitDef(); }
     if (!touched && !anchor && dm !== applied) { target = base * dm; applied = dm; sync(); }
   }
+  const fitDef = () => { defv.style.width = Math.max(1.2, String(defv.value).length * 0.62 + 0.3) + "em"; };
+  defv.addEventListener("input", fitDef);
   let justF = false;
   defv.addEventListener("focus", () => { defFocused = true; justF = true; if (!defv.readOnly) setTimeout(() => defv.select(), 0); });
   defv.addEventListener("pointerup", e => { if (justF && !defv.readOnly) { e.preventDefault(); defv.select(); } justF = false; });
@@ -434,13 +441,14 @@ function showRecipe(r) {
     const nv = r2(v);
     if (Math.abs(nv - old) < 0.001) { defv.value = r2(old); return; }
     target = base * nv; applied = nv; touched = false; sync();
-    defv.value = nv; defv.disabled = true;
+    defv.value = nv; fitDef(); defv.disabled = true;
     try { await postEdit({ kind: "mul", id: r.id, mul: Math.abs(nv - 1) < 0.001 ? null : nv, t: new Date().toISOString() }); }
     catch (err) { alert(err.message + "，預設倍數沒有存到，請再試一次"); defv.value = r2(old); }
     defv.disabled = false;
   }
   defv.addEventListener("blur", () => { if (!defv.readOnly) commitDefault(); else defFocused = false; });
   defv.addEventListener("keydown", e => { if (e.key === "Enter") defv.blur(); });
+  document.getElementById("defedit").onclick = () => { defv.focus(); defv.select(); };
   draw();
   CUR = r;
   CURDEF = showDefault;
