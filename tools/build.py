@@ -42,8 +42,16 @@ def read_selection(path):
             cur = str(g).strip()
         groups.append(cur)
     web_col = next(i for i, h in enumerate(hdr) if str(h or "").strip() == "上網站")
-    cat_cols = [(i, groups[i], str(hdr[i]).strip()) for i in range(len(hdr))
-                if groups[i] in STATIONS and hdr[i] not in (None, "")]
+    cat_cols = []
+    for i, h in enumerate(hdr):
+        h = str(h or "").strip()
+        if not h or h == "上網站":
+            continue
+        if "-" in h and h.split("-", 1)[0] in STATIONS:   # 新版欄名：冷台-醬汁
+            g, s = h.split("-", 1)
+            cat_cols.append((i, g, s))
+        elif groups[i] in STATIONS:                        # 舊版：群組列＋欄名
+            cat_cols.append((i, groups[i], h))
     out = []
     for r in rows[hdr_i + 1:]:
         if not r or not r[0]:
