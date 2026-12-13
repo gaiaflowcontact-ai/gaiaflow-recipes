@@ -233,6 +233,69 @@ def build(root):
     }
 
 
+# ---------- 網站上的做法修改（GitHub Issues 加密留言）----------
+EDIT_REPO = "gaiaflowcontact-ai/gaiaflow-recipes"
+EDIT_TITLE = "notes"
+
+
+def norm_steps(t):
+    return "\n".join(x.strip() for x in str(t or "").replace("\r", "").split("\n") if x.strip())
+
+
+def hash_steps(t):
+    import hashlib
+    return hashlib.sha256(norm_steps(t).encode("utf-8")).hexdigest()[:16]
+
+
+def read_web_edits(token, password):
+    """讀出網站上送出的所有做法修改（解密後）。沒有 token 或讀取失敗就回傳空清單。"""
+    import urllib.request
+    if not token:
+        return []
+    def get(path):
+        req = urllib.request.Request("https://api.github.com/repos/" + EDIT_REPO + path,
+                                     headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+                                              "User-Agent": "gaiaflow-recipes"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read())
+    try:
+        issue = next((i for i in get("/issues?state=open&per_page=100") if i.get("title") == EDIT_TITLE and "pull_request" not in i), None)
+        if not issue:
+            return []
+        key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=b"gaiaflow-edits-v1", iterations=100000).derive(password.encode("utf-8"))
+        out = []
+        for page in range(1, 50):
+            lst = get(f"/issues/{issue['number']}/comments?per_page=100&page={page}")
+            for c in lst:
+                m = re.match(r"^gfe1:([^.]+)\.(\S+)$", (c.get("body") or "").strip())
+                if not m:
+                    continue
+                try:
+                    e = json.loads(AESGCM(key).decrypt(base64.b64decode(m.group(1)), base64.b64decode(m.group(2)), None))
+                    if e.get("id"):
+                        out.append(e)
+                except Exception:
+                    pass
+            if len(lst) < 100:
+                break
+        return out
+    except Exception as e:
+        print("讀取網站修改失敗", e, file=sys.stderr)
+        return []
+
+
+def pending_edits(recipes, edits):
+    """跟網頁同一套規則：編輯時的 Excel 版本跟現在一樣、且最新一筆跟 Excel 不同 → 待寫回。"""
+    out = []
+    for r in recipes:
+        h = hash_steps(r["steps"])
+        mine = sorted((e for e in edits if e.get("id") == r["id"] and e.get("base") == h), key=lambda e: str(e.get("t")))
+        if mine and norm_steps(mine[-1]["text"]) != norm_steps(r["steps"]):
+            last = mine[-1]
+            out.append({"id": r["id"], "name": r["name"], "by": last.get("name", ""), "t": last.get("t"), "text": last["text"], "excel": r["steps"]})
+    return out
+
+
 def encrypt(obj, password):
     salt, iv = os.urandom(16), os.urandom(12)
     key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=ITER).derive(password.encode("utf-8"))
@@ -245,8 +308,13 @@ if __name__ == "__main__":
     root, password = sys.argv[1], sys.argv[2]
     out = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(__file__), "..", "data", "recipes.enc.json")
     data = build(root)
+    token = os.environ.get("EDIT_TOKEN", "").strip()
+    if token:
+        data["edit"] = {"repo": EDIT_REPO, "token": token}
+        data["pending"] = pending_edits(data["recipes"], read_web_edits(token, password))
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, "w") as f:
         json.dump(encrypt(data, password), f)
     n_steps = sum(1 for r in data["recipes"] if r["steps"])
-    print(f"{len(data['recipes'])} 個配料（{n_steps} 個有做法），缺檔：{data['missing'] or '無'}")
+    print(f"{len(data['recipes'])} 個配料（{n_steps} 個有做法），缺檔：{data['missing'] or '無'}"
+          + (f"，網站修改待寫回 {len(data.get('pending', []))} 筆" if "edit" in data else "，編輯功能未開通"))

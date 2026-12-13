@@ -49,7 +49,8 @@ h2.sec{font-size:14px;color:var(--muted);margin:20px 2px 8px;font-weight:600;let
 .chip.h{background:var(--hot-soft);color:var(--hot)}
 .chip.s{background:var(--sweet-soft);color:var(--sweet)}
 .meta{color:var(--muted);font-size:13px}
-.scaler{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:4px;margin:10px -16px 10px;padding:8px 16px;background:var(--green-soft);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.stick{position:sticky;top:0;z-index:4;margin:10px -16px 10px}
+.scaler{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 16px;background:var(--green-soft);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
 .scaler::-webkit-scrollbar{display:none}
 .sg{display:flex;align-items:center;gap:3px;font-size:14px;font-weight:600;color:var(--green);flex:none}
 .sg input::-webkit-inner-spin-button,.sg input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
@@ -75,6 +76,29 @@ table.ing tr.done td{opacity:.35;text-decoration:line-through}
 .steps h3{margin:0 0 8px;font-size:15px;color:var(--green)}
 .steps pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:16px;line-height:1.7}
 .steps pre b.sh{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.anchor{display:flex;align-items:center;gap:8px;padding:6px 16px;background:#fff3cd;color:#7a5a00;font-size:14px}
+.anchor button{margin-left:auto;border:none;background:none;color:#7a5a00;text-decoration:underline;font-size:14px}
+.amtbtn{border:none;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline dotted 1px;text-underline-offset:4px;cursor:pointer}
+tr.anch td{background:#fff8e1}
+.dlg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:20px}
+.dlg .box{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:340px}
+.dlg .box h3{margin:0 0 12px;font-size:17px}
+.dlg .row{display:flex;align-items:center;gap:6px}
+.dlg input{flex:1;padding:10px 12px;border-radius:10px;border:1px solid #c9d6c3;font-size:20px;font-weight:700;text-align:right}
+.dlg .btns{display:flex;gap:8px;margin-top:14px}
+.dlg .btns button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:15px}
+.dlg .btns button.go{background:var(--green);color:#fff;border-color:var(--green)}
+.steps .head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.steps .head h3{margin:0}
+.steps .head button{margin-left:auto;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:13px}
+.pend{font-size:12px;color:#7a5a00;background:#fff3cd;border-radius:8px;padding:6px 10px;margin-bottom:8px}
+.pend button{border:none;background:none;color:#7a5a00;text-decoration:underline;font-size:12px;padding:0 0 0 6px}
+.steps textarea{width:100%;min-height:260px;padding:10px;border-radius:10px;border:1px solid var(--line);font:inherit;font-size:15px;line-height:1.6;resize:vertical;background:#fff}
+.steps .ename{width:100%;margin-top:8px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);font-size:15px}
+.steps .ebtns{display:flex;gap:8px;margin-top:8px}
+.steps .ebtns button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:15px}
+.steps .ebtns button.go{background:var(--green);color:#fff;border-color:var(--green)}
+.steps .emsg{font-size:13px;margin-top:6px;color:#b3261e;min-height:18px}
 .steps .none{color:var(--muted)}
 .tools{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:8px}
 .tools button{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:14px}
@@ -194,7 +218,9 @@ async function unlock(pw, fromPad) {
     const enc = await loadEnc();
     DATA = await decrypt(enc, pw);
     store.set(KEY_PW, pw);
+    EDITKEY = null; EDIT_ISSUE = null;
     route();
+    loadEdits();
     return true;
   } catch (e) {
     store.del(KEY_PW);
@@ -213,6 +239,7 @@ function card(r) {
 }
 
 function showList() {
+  CUR = null;
   const q = state.q.trim().toLowerCase();
   let body = "";
   if (q) {
@@ -288,15 +315,15 @@ function showRecipe(r) {
       <button class="back" id="back">‹ 返回</button>
     </header>
     <div class="rhead"><h1>${esc(r.name)}</h1>${chips}<span class="rid">${esc(r.id)}</span></div>
-    <div class="scaler">
+    <div class="stick"><div class="scaler">
       <span class="sg"><input id="tg" type="number" inputmode="decimal" min="0" step="any" value="${Math.round(base * 10) / 10}">g</span>
       <span class="quick">${[0.5, 1, 2, 3, 4].map(m => `<button data-m="${m}" class="${m === 1 ? "on" : ""}">×${m}</button>`).join("")}</span>
       <span class="sg"><input id="mul" type="number" inputmode="decimal" min="0" step="any" value="1">倍</span>
-    </div>
+    </div><div class="anchor" id="anchor" style="display:none"></div></div>
     <table class="ing"><thead><tr><th>材料</th><th>比例</th><th>原配方</th><th>換算</th></tr></thead><tbody id="tb"></tbody></table>
-    <div class="hint">點一下材料可以劃掉（秤好的打勾用）</div>
-    <div class="steps"><h3>做法</h3>${r.steps ? `<pre>${fmtSteps(r.steps)}</pre>` : `<div class="none">做法還沒補上。</div>`}</div>
-    ${r.steps ? `<div class="hint">※ 做法是從紙本食譜複製的，裡面的克數可能是舊版；份量請以上面的表格為準。</div>` : ""}
+    <div class="hint">點名稱劃掉（秤好的打勾用）｜點右邊克數，用這個食材的量換算</div>
+    <div class="steps" id="stepsbox"></div>
+    <div class="hint">※ 做法裡寫的克數可能是舊版；份量請以上面的表格為準。</div>
     <div class="tools"><button id="wake">螢幕保持亮著</button><span class="meta">資料更新：${esc(DATA.updated)}</span></div>
   </div>`;
   const tb = document.getElementById("tb");
@@ -315,23 +342,58 @@ function showRecipe(r) {
       const show = v => isGram(u) ? fmt(v) : fmtQty(v);
       const origV = hasQ ? it.q : it.g;
       const amt = origV == null ? "" : show(origV * k);
-      rows += `<tr data-i="${idx}" class="${done.has(idx) ? "done" : ""}"><td><div class="iname">${name}</div></td>
+      rows += `<tr data-i="${idx}" class="${done.has(idx) ? "done" : ""}${anchor && anchor.i === idx ? " anch" : ""}"><td><div class="iname">${name}</div></td>
         <td class="pct">${pct == null ? "" : (pct < 1 ? pct.toFixed(2) : pct.toFixed(1)) + "%"}</td>
         <td class="orig">${origV == null ? "" : show(origV) + " " + esc(u)}</td>
-        <td class="amt">${amt}${amt ? `<small>${esc(u)}</small>` : ""}</td></tr>`;
+        <td class="amt">${amt ? `<button class="amtbtn" data-i="${idx}">${amt}<small>${esc(u)}</small></button>` : ""}</td></tr>`;
     });
     rows += `<tr class="tot"><td>合計</td><td class="pct">100%</td><td class="orig">${fmt(base)} g</td><td class="amt">${fmt(target)}<small>g</small></td></tr>`;
     tb.innerHTML = rows;
+    tb.querySelectorAll(".amtbtn").forEach(b => b.onclick = e => { e.stopPropagation(); askAnchor(+b.dataset.i); });
     tb.querySelectorAll("tr[data-i]").forEach(tr => tr.onclick = e => {
-      if (e.target.closest("a")) return;
+      if (e.target.closest("a") || e.target.closest(".amtbtn")) return;
       const i = +tr.dataset.i; done.has(i) ? done.delete(i) : done.add(i); tr.classList.toggle("done");
     });
+  }
+  let anchor = null;                   // { i, v }：以某個食材剩下的量換算
+  const itemAmt = it => it.q != null ? it.q : it.g;
+  const itemUnit = it => it.q != null ? (it.qu || it.unit || "g") : (it.unit || "g");
+  const anchorBar = document.getElementById("anchor");
+  function showAnchor() {
+    if (!anchor) { anchorBar.style.display = "none"; anchorBar.innerHTML = ""; return; }
+    const it = r.items[anchor.i];
+    anchorBar.style.display = "";
+    anchorBar.innerHTML = `<span>📌 以 ${esc(it.name || "這個食材")} ${esc(String(anchor.v))} ${esc(itemUnit(it))} 為準</span><button id="unanchor">取消</button>`;
+    document.getElementById("unanchor").onclick = () => { anchor = null; target = base; sync(); };
+  }
+  function askAnchor(i) {
+    const it = r.items[i], ov = itemAmt(it), u = itemUnit(it);
+    if (!ov) return;
+    const d = document.createElement("div");
+    d.className = "dlg";
+    d.innerHTML = `<div class="box"><h3>${esc(it.name || "這個食材")}只有多少？</h3>
+      <div class="row"><input id="av" type="number" inputmode="decimal" min="0" step="any" value="${Math.round(ov * target / base * 100) / 100}"><b>${esc(u)}</b></div>
+      <div class="btns"><button id="ac">取消</button><button class="go" id="ago">用這個算</button></div></div>`;
+    document.body.appendChild(d);
+    const inp = d.querySelector("#av"); setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    const close = () => d.remove();
+    d.onclick = e => { if (e.target === d) close(); };
+    d.querySelector("#ac").onclick = close;
+    const go = () => {
+      const v = parseFloat(inp.value);
+      if (!(v > 0)) { inp.focus(); return; }
+      anchor = { i, v }; target = base * v / ov; close(); sync("anchor");
+    };
+    d.querySelector("#ago").onclick = go;
+    inp.onkeydown = e => { if (e.key === "Enter") go(); };
   }
   const tg = document.getElementById("tg");
   const quick = document.querySelectorAll(".quick button");
   const mul = document.getElementById("mul");
   const r2 = v => Math.round(v * 100) / 100;
   const sync = (from) => {
+    if (from !== "anchor") anchor = null;
+    showAnchor();
     if (from !== "tg") tg.value = Math.round(target * 10) / 10;
     if (from !== "mul") mul.value = r2(target / base);
     quick.forEach(b => b.classList.toggle("on", Math.abs(+b.dataset.m * base - target) < 0.01));
@@ -349,7 +411,129 @@ function showRecipe(r) {
   const wb = document.getElementById("wake");
   if (!("wakeLock" in navigator)) wb.style.display = "none"; else wb.onclick = () => toggleWake(wb);
   draw();
+  CUR = r;
+  renderSteps(r);
   window.scrollTo(0, 0);
+}
+
+// ---------- 網站上編輯做法：加密後存成 GitHub Issues 的留言 ----------
+const EDIT_TITLE = "notes";
+const KEY_NAME = "gf-edit-name";
+let CUR = null, EDITKEY = null, EDITS = [], EDIT_ISSUE = null, EDITS_READY = false, EXCELHASH = {};
+const normSteps = t => String(t || "").replace(/\r/g, "").split("\n").map(x => x.trim()).filter(Boolean).join("\n");
+async function hashSteps(t) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normSteps(t)));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("").slice(0, 16);
+}
+const tidySteps = t => {                 // PART、步驟前空一行（跟同步程式一樣）
+  const out = [];
+  String(t || "").replace(/\r/g, "").split("\n").forEach(l => {
+    if (out.length && out[out.length - 1].trim() && /^\s*(PART\s*\d|步驟)/i.test(l)) out.push("");
+    out.push(l);
+  });
+  return out.join("\n").trim();
+};
+const b64e = u8 => btoa(String.fromCharCode(...u8));
+async function getEditKey() {
+  if (EDITKEY) return EDITKEY;
+  const pw = store.get(KEY_PW) || "";
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  EDITKEY = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: new TextEncoder().encode("gaiaflow-edits-v1"), iterations: 100000, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  return EDITKEY;
+}
+async function sealEdit(obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await getEditKey(), new TextEncoder().encode(JSON.stringify(obj))));
+  return "gfe1:" + b64e(iv) + "." + b64e(ct);
+}
+async function openEdit(body) {
+  const m = /^gfe1:([^.]+)\.(\S+)$/.exec(String(body || "").trim());
+  if (!m) return null;
+  try {
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(m[1]) }, await getEditKey(), b64(m[2]));
+    return JSON.parse(new TextDecoder().decode(pt));
+  } catch (e) { return null; }
+}
+const canEdit = () => !!(DATA && DATA.edit && DATA.edit.token && DATA.edit.repo);
+function gh(path, opt = {}) {
+  return fetch("https://api.github.com/repos/" + DATA.edit.repo + path, Object.assign({}, opt, {
+    headers: Object.assign({ Authorization: "Bearer " + DATA.edit.token, Accept: "application/vnd.github+json" }, opt.body ? { "Content-Type": "application/json" } : {})
+  }));
+}
+async function findIssue(create) {
+  if (EDIT_ISSUE) return EDIT_ISSUE;
+  const res = await gh("/issues?state=open&per_page=100");
+  if (!res.ok) throw new Error("讀取失敗（" + res.status + "）");
+  const hit = (await res.json()).find(x => x.title === EDIT_TITLE && !x.pull_request);
+  if (hit) return (EDIT_ISSUE = hit.number);
+  if (!create) return null;
+  const c = await gh("/issues", { method: "POST", body: JSON.stringify({ title: EDIT_TITLE, body: "" }) });
+  if (!c.ok) throw new Error("建立失敗（" + c.status + "）");
+  return (EDIT_ISSUE = (await c.json()).number);
+}
+async function loadEdits() {
+  EDITS = []; EDITS_READY = false;
+  for (const r of DATA.recipes) EXCELHASH[r.id] = await hashSteps(r.steps);
+  if (!canEdit()) { EDITS_READY = true; return; }
+  try {
+    const n = await findIssue(false);
+    if (n) {
+      for (let page = 1; page < 50; page++) {
+        const res = await gh(`/issues/${n}/comments?per_page=100&page=${page}`);
+        if (!res.ok) break;
+        const list = await res.json();
+        for (const c of list) { const e = await openEdit(c.body); if (e && e.id) EDITS.push(e); }
+        if (list.length < 100) break;
+      }
+    }
+  } catch (e) { console.warn("讀取網站修改失敗", e); }
+  EDITS_READY = true;
+  if (CUR) renderSteps(CUR);
+}
+function pendingFor(r) {
+  // 只算「編輯時看到的 Excel 版本」跟現在 Excel 一樣的修改；最新一筆跟 Excel 內容一樣代表已寫回
+  const mine = EDITS.filter(e => e.id === r.id && e.base === EXCELHASH[r.id]).sort((a, b) => String(a.t).localeCompare(String(b.t)));
+  const last = mine[mine.length - 1];
+  if (!last || normSteps(last.text) === normSteps(r.steps)) return null;
+  return last;
+}
+function renderSteps(r, showOrig) {
+  const box = document.getElementById("stepsbox");
+  if (!box || CUR !== r) return;
+  const p = pendingFor(r);
+  const text = p && !showOrig ? p.text : r.steps;
+  const when = p ? new Date(p.t).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric" }) : "";
+  box.innerHTML = `<div class="head"><h3>做法</h3>${canEdit() ? `<button id="editbtn">${text ? "編輯" : "新增做法"}</button>` : ""}</div>
+    ${p ? `<div class="pend">${showOrig ? "目前顯示的是 Excel 原本的版本" : `網站上修改過，尚未寫回 Excel（${esc(p.name || "未署名")}，${esc(when)}）`}<button id="togorig">${showOrig ? "看修改後" : "看原本的"}</button></div>` : ""}
+    ${text ? `<pre>${fmtSteps(tidySteps(text))}</pre>` : `<div class="none">做法還沒補上。</div>`}`;
+  const t = document.getElementById("togorig"); if (t) t.onclick = () => renderSteps(r, !showOrig);
+  const eb = document.getElementById("editbtn"); if (eb) eb.onclick = () => editSteps(r, p ? p.text : (r.steps || ""));
+}
+function editSteps(r, text) {
+  const box = document.getElementById("stepsbox");
+  box.innerHTML = `<div class="head"><h3>編輯做法</h3></div>
+    <textarea id="etext"></textarea>
+    <input class="ename" id="ename" placeholder="你的名字（選填）">
+    <div class="ebtns"><button id="ecancel">取消</button><button class="go" id="esave">送出</button></div>
+    <div class="emsg" id="emsg"></div>`;
+  const ta = document.getElementById("etext"), nm = document.getElementById("ename"), msg = document.getElementById("emsg");
+  ta.value = text; nm.value = store.get(KEY_NAME) || "";
+  document.getElementById("ecancel").onclick = () => renderSteps(r);
+  document.getElementById("esave").onclick = async () => {
+    const newText = ta.value.replace(/\s+$/, "");
+    if (!normSteps(newText)) { msg.textContent = "做法不能是空的"; return; }
+    if (normSteps(newText) === normSteps(text)) { msg.textContent = "內容沒有改變"; return; }
+    const btn = document.getElementById("esave"); btn.disabled = true; msg.style.color = "var(--muted)"; msg.textContent = "送出中…";
+    try {
+      const e = { id: r.id, text: newText, name: nm.value.trim(), t: new Date().toISOString(), base: EXCELHASH[r.id] || await hashSteps(r.steps) };
+      store.set(KEY_NAME, e.name);
+      const n = await findIssue(true);
+      const res = await gh(`/issues/${n}/comments`, { method: "POST", body: JSON.stringify({ body: await sealEdit(e) }) });
+      if (!res.ok) throw new Error("送出失敗（" + res.status + "）");
+      EDITS.push(e); renderSteps(r);
+    } catch (err) { btn.disabled = false; msg.style.color = "#b3261e"; msg.textContent = err.message + "，請再試一次"; }
+  };
 }
 
 let navDepth = 0;
