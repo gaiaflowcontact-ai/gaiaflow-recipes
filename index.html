@@ -86,6 +86,31 @@ table.ing tr.done td{opacity:.35;text-decoration:line-through}
 .anchor button{margin-left:auto;border:none;background:none;color:#7a5a00;text-decoration:underline;font-size:14px}
 .amtbtn{border:none;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline dotted 1px;text-underline-offset:4px;cursor:pointer}
 tr.anch td{background:#fff8e1}
+table.ing tr.gi td{background:var(--gc)}
+table.ing tr.anch.gi td{background:#fff3c4}
+tr.srow td{padding:6px 8px!important;text-align:left!important;background:var(--gc,#f1ede4);color:var(--gd,#5a5246);border-bottom:1px solid var(--line)}
+.sbox{display:flex;align-items:flex-start;gap:8px}
+.plbl{font-size:12px;font-weight:700;white-space:nowrap;padding-top:5px}
+.stxt{flex:1;min-width:0;background:#fff;color:var(--ink);border-radius:8px;padding:5px 9px;font-size:15px;line-height:1.45;white-space:pre-wrap;min-height:20px}
+.stxt.empty{color:var(--muted)}
+.sbox textarea{flex:1;min-width:0;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:#fff;color:var(--ink);font-size:15px;padding:5px 9px;line-height:1.45;resize:none;font-family:inherit;height:32px}
+.sx{border:none;background:none;color:inherit;font-size:17px;padding:3px 4px;opacity:.75}
+.scf{display:flex;align-items:center;gap:8px;margin:6px 0 2px 30px;font-size:13px}
+.scf button{border-radius:8px;padding:5px 12px;font-size:13px;border:1px solid var(--line);background:#fff}
+.scf button.del{background:#c0392b;color:#fff;border-color:#c0392b}
+.grip{display:none;color:#a09a8e;font-size:20px;padding:0 6px 0 0;cursor:grab;touch-action:none;user-select:none;line-height:1}
+table.ing.arr .grip{display:inline-block}
+table.ing.arr tr[data-k]{touch-action:pan-y}
+table.ing.arr .pct,table.ing.arr .orig{color:transparent}
+tr.dragging td{opacity:.8;outline:none}
+tr.dragging{outline:2px solid #8a8a8a}
+.arrbar{display:flex;gap:8px;align-items:center;margin:8px 0 0;flex-wrap:wrap}
+.arrbar button{border-radius:10px;padding:7px 12px;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.arrbar button.go{background:var(--green);color:#fff;border-color:var(--green)}
+.arrbar button.addst{border:1.5px dashed #cfc6b4;flex:1}
+.arrbar .amsg{font-size:13px;color:var(--muted)}
+.undo{display:flex;align-items:center;justify-content:space-between;background:#3a3a36;color:#fff;border-radius:10px;padding:8px 12px;font-size:13px;margin-top:8px}
+.undo button{background:none;border:none;color:#ffd27a;font-size:13px}
 .dlg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:20px}
 .dlg .box{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:340px}
 .dlg .box h3{margin:0 0 12px;font-size:17px}
@@ -328,6 +353,7 @@ function showRecipe(r) {
     </div><div class="anchor" id="anchor" style="display:none"></div></div>
     <table class="ing"><thead><tr><th>材料</th><th>比例</th><th>原配方</th><th>換算</th></tr></thead><tbody id="tb"></tbody></table>
     <div class="hint">點名稱劃掉（秤好的打勾用）｜點右邊克數，用這個食材的量換算</div>
+    <div class="arrbar" id="arrbar"></div>
     <div class="steps" id="stepsbox"></div>
     <div class="hint">※ 做法裡寫的克數可能是舊版；份量請以上面的表格為準。</div>
     <div class="tools"><button id="wake">螢幕保持亮著</button><span class="meta">資料更新：${esc(DATA.updated)}</span></div>
@@ -337,7 +363,14 @@ function showRecipe(r) {
   function draw() {
     const k = target / base;
     let rows = "";
-    r.items.forEach((it, idx) => {
+    seq.forEach((tok, si) => {
+      if (tok.s != null) {
+        rows += `<tr class="srow" data-k="${si}"><td colspan="4"><div class="sbox"><span class="grip">⠿</span><span class="plbl"></span>${arranging
+          ? `<textarea rows="1" placeholder="上面這些要怎麼做"></textarea><button class="sx" aria-label="刪除步驟框">✕</button>`
+          : `<div class="stxt${tok.s.trim() ? "" : " empty"}"></div>`}</div></td></tr>`;
+        return;
+      }
+      const idx = tok.i, it = r.items[idx];
       const isG = it.g != null && (it.unit || "g").toLowerCase() === "g";
       const sub = it.id && /^PREP\d+$/i.test(it.id) ? byId(it.id.toUpperCase()) : null;
       const nm = it.name || "（未填名稱）";
@@ -348,19 +381,111 @@ function showRecipe(r) {
       const show = v => isGram(u) ? fmt(v) : fmtQty(v);
       const origV = hasQ ? it.q : it.g;
       const amt = origV == null ? "" : show(origV * k);
-      rows += `<tr data-i="${idx}" class="${done.has(idx) ? "done" : ""}${anchor && anchor.i === idx ? " anch" : ""}"><td><div class="iname">${name}</div></td>
+      rows += `<tr data-i="${idx}" data-k="${si}" class="${done.has(idx) ? "done" : ""}${anchor && anchor.i === idx ? " anch" : ""}"><td><div class="iname"><span class="grip">⠿</span>${name}</div></td>
         <td class="pct">${pct == null ? "" : (pct < 1 ? pct.toFixed(2) : pct.toFixed(1)) + "%"}</td>
         <td class="orig">${origV == null ? "" : show(origV) + " " + esc(u)}</td>
         <td class="amt">${amt ? `<button class="amtbtn" data-i="${idx}">${amt}<small>${esc(u)}</small></button>` : ""}</td></tr>`;
     });
     rows += `<tr class="tot"><td>合計</td><td class="pct">100%</td><td class="orig">${fmt(base)} g</td><td class="amt">${fmt(target)}<small>g</small></td></tr>`;
     tb.innerHTML = rows;
-    tb.querySelectorAll(".amtbtn").forEach(b => b.onclick = e => { e.stopPropagation(); askAnchor(+b.dataset.i); });
+    tb.parentElement.classList.toggle("arr", arranging);
+    tb.querySelectorAll("tr.srow").forEach(tr => {
+      const tok = seq[+tr.dataset.k];
+      const ta = tr.querySelector("textarea");
+      if (ta) {
+        ta.value = tok.s;
+        const fit = () => { ta.style.height = "32px"; ta.style.height = Math.max(32, ta.scrollHeight + 2) + "px"; };
+        ta.oninput = () => { tok.s = ta.value; fit(); }; setTimeout(fit, 0);
+        tr.querySelector(".sx").onclick = () => askDelStep(tr, tok);
+      } else tr.querySelector(".stxt").textContent = tok.s.trim() || "（還沒寫）";
+    });
+    tb.querySelectorAll(".grip").forEach(g => g.addEventListener("pointerdown", e => startDrag(e, g.closest("tr"))));
+    paintGroups();
+    tb.querySelectorAll(".amtbtn").forEach(b => b.onclick = e => { e.stopPropagation(); if (!arranging) askAnchor(+b.dataset.i); });
     tb.querySelectorAll("tr[data-i]").forEach(tr => tr.onclick = e => {
-      if (e.target.closest("a") || e.target.closest(".amtbtn")) return;
+      if (arranging || e.target.closest("a") || e.target.closest(".amtbtn")) return;
       const i = +tr.dataset.i; done.has(i) ? done.delete(i) : done.add(i); tr.classList.toggle("done");
     });
   }
+  // ---------- 排步驟：材料可拖拉、步驟框把上面的材料分成同一組 ----------
+  let arranging = false, seq = seqFor(r), saved = null;
+  function paintGroups() {
+    let part = 0, pending = [];
+    tb.querySelectorAll("tr[data-k]").forEach(tr => {
+      if (!tr.classList.contains("srow")) { pending.push(tr); return; }
+      const [c, d] = STEP_COLS[part % STEP_COLS.length]; part++;
+      tr.style.setProperty("--gc", c); tr.style.setProperty("--gd", d);
+      tr.querySelector(".plbl").textContent = "PART " + part;
+      pending.forEach(x => { x.classList.add("gi"); x.style.setProperty("--gc", c + "8c"); }); pending = [];
+    });
+    pending.forEach(x => { x.classList.remove("gi"); x.style.removeProperty("--gc"); });
+  }
+  function startDrag(e, tr) {
+    e.preventDefault(); tr.classList.add("dragging");
+    const tot = tb.querySelector("tr.tot");
+    const mv = ev => {
+      const y = ev.clientY; let placed = false;
+      for (const s of tb.querySelectorAll("tr[data-k]")) {
+        if (s === tr) continue;
+        const b = s.getBoundingClientRect();
+        if (y < b.top + b.height / 2) { tb.insertBefore(tr, s); placed = true; break; }
+      }
+      if (!placed) tb.insertBefore(tr, tot);
+      paintGroups();
+      if (y < 60) window.scrollBy(0, -12); else if (y > innerHeight - 60) window.scrollBy(0, 12);
+    };
+    const up = () => {
+      document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up);
+      tr.classList.remove("dragging");
+      seq = [...tb.querySelectorAll("tr[data-k]")].map(x => seq[+x.dataset.k]);
+      draw();
+    };
+    document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+  }
+  let undoT = null;
+  function askDelStep(tr, tok) {
+    if (tr.querySelector(".scf")) return;
+    const c = document.createElement("div"); c.className = "scf";
+    c.innerHTML = `<span>刪除這個步驟框？</span><button class="del">刪除</button><button>取消</button>`;
+    c.children[1].onclick = () => {
+      const pos = seq.indexOf(tok); seq.splice(pos, 1); draw();
+      const bar = document.getElementById("arrbar");
+      let u = document.getElementById("undo"); if (u) u.remove();
+      u = document.createElement("div"); u.className = "undo"; u.id = "undo";
+      u.innerHTML = `<span>已刪除一個步驟框</span><button>復原</button>`;
+      u.querySelector("button").onclick = () => { seq.splice(pos, 0, tok); u.remove(); draw(); };
+      bar.after(u); clearTimeout(undoT); undoT = setTimeout(() => u.remove(), 6000);
+    };
+    c.children[2].onclick = () => c.remove();
+    tr.querySelector("td").appendChild(c);
+  }
+  function renderArrBar() {
+    const bar = document.getElementById("arrbar");
+    if (!canEdit()) { bar.innerHTML = ""; return; }
+    if (!arranging) {
+      bar.innerHTML = `<button id="arron">排步驟</button>`;
+      bar.querySelector("#arron").onclick = () => { arranging = true; saved = JSON.stringify(seq); renderArrBar(); draw(); };
+      return;
+    }
+    bar.innerHTML = `<button class="addst" id="addst">＋ 新增步驟框</button><button id="arrcancel">取消</button><button class="go" id="arrdone">完成</button><span class="amsg" id="amsg">按住 ⠿ 拖動；步驟框上面的材料會分在同一組</span>`;
+    bar.querySelector("#addst").onclick = () => {
+      seq.push({ s: "" }); draw();
+      const all = tb.querySelectorAll("tr.srow textarea"); const t = all[all.length - 1]; if (t) t.focus();
+    };
+    bar.querySelector("#arrcancel").onclick = () => { seq = JSON.parse(saved); arranging = false; renderArrBar(); draw(); };
+    bar.querySelector("#arrdone").onclick = async () => {
+      const btn = bar.querySelector("#arrdone"), msg = bar.querySelector("#amsg");
+      const layout = seqToLayout(r, seq);
+      if (JSON.stringify(seq) === saved) { arranging = false; renderArrBar(); draw(); return; }
+      btn.disabled = true; msg.textContent = "儲存中…";
+      try {
+        await postEdit({ kind: "layout", id: r.id, layout, t: new Date().toISOString() });
+        arranging = false; renderArrBar(); draw();
+      } catch (err) { btn.disabled = false; msg.style.color = "#b3261e"; msg.textContent = err.message + "，請再試一次"; }
+    };
+  }
+  CURLAYOUT = () => { if (!arranging) { seq = seqFor(r); draw(); } renderArrBar(); };
+  renderArrBar();
   let anchor = null;                   // { i, v }：以某個食材剩下的量換算
   const itemAmt = it => it.q != null ? it.q : it.g;
   const itemUnit = it => it.q != null ? (it.qu || it.unit || "g") : (it.unit || "g");
@@ -459,7 +584,7 @@ function showRecipe(r) {
 
 // ---------- 網站上編輯做法：加密後存成 GitHub Issues 的留言 ----------
 const EDIT_TITLE = "notes";
-let CURDEF = null, CUR = null, EDITKEY = null, EDITS = [], EDIT_ISSUE = null, EDITS_READY = false, EXCELHASH = {};
+let CURLAYOUT = null, CURDEF = null, CUR = null, EDITKEY = null, EDITS = [], EDIT_ISSUE = null, EDITS_READY = false, EXCELHASH = {};
 const normSteps = t => String(t || "").replace(/\r/g, "").split("\n").map(x => x.trim()).filter(Boolean).join("\n");
 async function hashSteps(t) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normSteps(t)));
@@ -529,7 +654,7 @@ async function loadEdits() {
     }
   } catch (e) { console.warn("讀取網站修改失敗", e); }
   EDITS_READY = true;
-  if (CUR) { renderSteps(CUR); if (CURDEF) CURDEF(); }
+  if (CUR) { renderSteps(CUR); if (CURDEF) CURDEF(); if (CURLAYOUT) CURLAYOUT(); }
 }
 function pendingFor(r) {
   // 只算「編輯時看到的 Excel 版本」跟現在 Excel 一樣的修改；最新一筆跟 Excel 內容一樣代表已寫回
@@ -537,6 +662,29 @@ function pendingFor(r) {
   const last = mine[mine.length - 1];
   if (!last || normSteps(last.text) === normSteps(r.steps)) return null;
   return last;
+}
+const STEP_COLS = [["#FFC9A3", "#8a3f0c"], ["#B8E2F5", "#155c7f"], ["#C6EBB3", "#336014"], ["#FFC2CF", "#8a2440"], ["#FFE88A", "#6a5000"], ["#D3C6F2", "#46328a"]];
+function itemKeys(r) {           // 每個材料的穩定代號：食材編號（沒有就用名稱）＋第幾次出現
+  const seen = {};
+  return r.items.map(it => { const b = it.id || it.orig || it.name || "?"; seen[b] = (seen[b] || 0) + 1; return b + "#" + seen[b]; });
+}
+function seqFor(r) {
+  const mine = EDITS.filter(e => e.kind === "layout" && e.id === r.id).sort((a, b) => String(a.t).localeCompare(String(b.t)));
+  const last = mine[mine.length - 1];
+  const natural = r.items.map((_, i) => ({ i }));
+  if (!last || !Array.isArray(last.layout)) return natural;
+  const keys = itemKeys(r), pos = {}; keys.forEach((k, i) => pos[k] = i);
+  const used = new Set(), out = [];
+  last.layout.forEach(t => {
+    if (t.s != null) out.push({ s: String(t.s) });
+    else if (t.k in pos && !used.has(pos[t.k])) { used.add(pos[t.k]); out.push({ i: pos[t.k] }); }
+  });
+  r.items.forEach((_, i) => { if (!used.has(i)) out.push({ i }); });   // Excel 新加的材料放最後
+  return out;
+}
+function seqToLayout(r, seq) {
+  const keys = itemKeys(r);
+  return seq.map(t => t.s != null ? { s: t.s } : { k: keys[t.i] });
 }
 function defaultMul(r) {
   const mine = EDITS.filter(e => e.kind === "mul" && e.id === r.id).sort((a, b) => String(a.t).localeCompare(String(b.t)));
