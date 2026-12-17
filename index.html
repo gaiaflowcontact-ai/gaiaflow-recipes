@@ -101,7 +101,6 @@ tr.srow td{padding:6px 8px!important;text-align:left!important;background:var(--
 .grip{display:none;color:#a09a8e;font-size:20px;padding:0 6px 0 0;cursor:grab;touch-action:none;user-select:none;line-height:1}
 table.ing.arr .grip{display:inline-block}
 table.ing.arr tr[data-k]{touch-action:pan-y}
-table.ing.arr .pct,table.ing.arr .orig{color:transparent}
 tr.dragging td{opacity:.8;outline:none}
 tr.dragging{outline:2px solid #8a8a8a}
 .arrbar{display:flex;gap:8px;align-items:center;margin:8px 0 0;flex-wrap:wrap}
@@ -352,7 +351,7 @@ function showRecipe(r) {
       <span class="sg"><input id="tg" type="number" inputmode="decimal" min="0" step="any" value="${Math.round(base * 10) / 10}">g</span>
     </div><div class="anchor" id="anchor" style="display:none"></div></div>
     <table class="ing"><thead><tr><th>材料</th><th>比例</th><th>原配方</th><th>換算</th></tr></thead><tbody id="tb"></tbody></table>
-    <div class="hint">點名稱劃掉（秤好的打勾用）｜點右邊克數，用這個食材的量換算</div>
+    <div class="hint">點名稱劃掉（秤好的打勾用）｜點右邊克數，用這個食材的量換算｜按住 ⠿ 拖動排順序</div>
     <div class="arrbar" id="arrbar"></div>
     <div class="steps" id="stepsbox"></div>
     <div class="hint">※ 做法裡寫的克數可能是舊版；份量請以上面的表格為準。</div>
@@ -395,20 +394,21 @@ function showRecipe(r) {
       if (ta) {
         ta.value = tok.s;
         const fit = () => { ta.style.height = "32px"; ta.style.height = Math.max(32, ta.scrollHeight + 2) + "px"; };
-        ta.oninput = () => { tok.s = ta.value; fit(); }; setTimeout(fit, 0);
+        ta.oninput = () => { tok.s = ta.value; fit(); saveLayout(2500); }; setTimeout(fit, 0);
+        ta.onblur = () => saveLayout(300);
         tr.querySelector(".sx").onclick = () => askDelStep(tr, tok);
       } else tr.querySelector(".stxt").textContent = tok.s.trim() || "（還沒寫）";
     });
     tb.querySelectorAll(".grip").forEach(g => g.addEventListener("pointerdown", e => startDrag(e, g.closest("tr"))));
     paintGroups();
-    tb.querySelectorAll(".amtbtn").forEach(b => b.onclick = e => { e.stopPropagation(); if (!arranging) askAnchor(+b.dataset.i); });
+    tb.querySelectorAll(".amtbtn").forEach(b => b.onclick = e => { e.stopPropagation(); askAnchor(+b.dataset.i); });
     tb.querySelectorAll("tr[data-i]").forEach(tr => tr.onclick = e => {
-      if (arranging || e.target.closest("a") || e.target.closest(".amtbtn")) return;
+      if (e.target.closest("a") || e.target.closest(".amtbtn") || e.target.closest(".grip")) return;
       const i = +tr.dataset.i; done.has(i) ? done.delete(i) : done.add(i); tr.classList.toggle("done");
     });
   }
   // ---------- 排步驟：材料可拖拉、步驟框把上面的材料分成同一組 ----------
-  let arranging = false, seq = seqFor(r), saved = null;
+  let arranging = canEdit(), seq = seqFor(r), savedLayout = JSON.stringify(seqToLayout(r, seq)), saveT = null;
   function paintGroups() {
     let part = 0, pending = [];
     tb.querySelectorAll("tr[data-k]").forEach(tr => {
@@ -438,7 +438,7 @@ function showRecipe(r) {
       document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up);
       tr.classList.remove("dragging");
       seq = [...tb.querySelectorAll("tr[data-k]")].map(x => seq[+x.dataset.k]);
-      draw();
+      draw(); saveLayout();
     };
     document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
   }
@@ -448,43 +448,44 @@ function showRecipe(r) {
     const c = document.createElement("div"); c.className = "scf";
     c.innerHTML = `<span>刪除這個步驟框？</span><button class="del">刪除</button><button>取消</button>`;
     c.children[1].onclick = () => {
-      const pos = seq.indexOf(tok); seq.splice(pos, 1); draw();
+      const pos = seq.indexOf(tok); seq.splice(pos, 1); draw(); saveLayout();
       const bar = document.getElementById("arrbar");
       let u = document.getElementById("undo"); if (u) u.remove();
       u = document.createElement("div"); u.className = "undo"; u.id = "undo";
       u.innerHTML = `<span>已刪除一個步驟框</span><button>復原</button>`;
-      u.querySelector("button").onclick = () => { seq.splice(pos, 0, tok); u.remove(); draw(); };
+      u.querySelector("button").onclick = () => { seq.splice(pos, 0, tok); u.remove(); draw(); saveLayout(); };
       bar.after(u); clearTimeout(undoT); undoT = setTimeout(() => u.remove(), 6000);
     };
     c.children[2].onclick = () => c.remove();
     tr.querySelector("td").appendChild(c);
   }
+  function saveLayout(wait = 800) {
+    clearTimeout(saveT);
+    saveT = setTimeout(async () => {
+      const layout = seqToLayout(r, seq), js = JSON.stringify(layout);
+      if (js === savedLayout) return;
+      const msg = document.getElementById("amsg");
+      try {
+        await postEdit({ kind: "layout", id: r.id, layout, t: new Date().toISOString() });
+        savedLayout = js; if (msg) { msg.style.color = ""; msg.textContent = "已儲存"; setTimeout(() => { if (msg.textContent === "已儲存") msg.textContent = ""; }, 2000); }
+      } catch (err) { if (msg) { msg.style.color = "#b3261e"; msg.textContent = "沒存到，" + err.message; } }
+    }, wait);
+  }
   function renderArrBar() {
     const bar = document.getElementById("arrbar");
     if (!canEdit()) { bar.innerHTML = ""; return; }
-    if (!arranging) {
-      bar.innerHTML = `<button id="arron">排步驟</button>`;
-      bar.querySelector("#arron").onclick = () => { arranging = true; saved = JSON.stringify(seq); renderArrBar(); draw(); };
-      return;
-    }
-    bar.innerHTML = `<button class="addst" id="addst">＋ 新增步驟框</button><button id="arrcancel">取消</button><button class="go" id="arrdone">完成</button><span class="amsg" id="amsg">按住 ⠿ 拖動；步驟框上面的材料會分在同一組</span>`;
+    bar.innerHTML = `<button class="addst" id="addst">＋ 新增步驟框</button><span class="amsg" id="amsg"></span>`;
     bar.querySelector("#addst").onclick = () => {
-      seq.push({ s: "" }); draw();
+      seq.push({ s: "" }); draw(); saveLayout();
       const all = tb.querySelectorAll("tr.srow textarea"); const t = all[all.length - 1]; if (t) t.focus();
     };
-    bar.querySelector("#arrcancel").onclick = () => { seq = JSON.parse(saved); arranging = false; renderArrBar(); draw(); };
-    bar.querySelector("#arrdone").onclick = async () => {
-      const btn = bar.querySelector("#arrdone"), msg = bar.querySelector("#amsg");
-      const layout = seqToLayout(r, seq);
-      if (JSON.stringify(seq) === saved) { arranging = false; renderArrBar(); draw(); return; }
-      btn.disabled = true; msg.textContent = "儲存中…";
-      try {
-        await postEdit({ kind: "layout", id: r.id, layout, t: new Date().toISOString() });
-        arranging = false; renderArrBar(); draw();
-      } catch (err) { btn.disabled = false; msg.style.color = "#b3261e"; msg.textContent = err.message + "，請再試一次"; }
-    };
   }
-  CURLAYOUT = () => { if (!arranging) { seq = seqFor(r); draw(); } renderArrBar(); };
+  CURLAYOUT = () => {
+    const was = arranging; arranging = canEdit();
+    if (savedLayout === JSON.stringify(seqToLayout(r, seq))) { seq = seqFor(r); savedLayout = JSON.stringify(seqToLayout(r, seq)); }
+    if (was !== arranging || true) draw();
+    renderArrBar();
+  };
   renderArrBar();
   let anchor = null;                   // { i, v }：以某個食材剩下的量換算
   const itemAmt = it => it.q != null ? it.q : it.g;
