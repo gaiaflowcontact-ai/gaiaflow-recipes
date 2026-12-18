@@ -70,7 +70,7 @@ table.ing th{font-size:12px;color:var(--muted);font-weight:600;text-align:right;
 table.ing th:first-child,table.ing td:first-child{text-align:left}
 table.ing td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
 table.ing tr:last-child td{border-bottom:none}
-table.ing td.amt{font-size:20px;font-weight:700;white-space:nowrap}
+table.ing td.amt{font-size:20px;font-weight:700;white-space:nowrap;min-width:76px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 table.ing td.amt small{font-size:13px;font-weight:600;margin-left:2px}
 table.ing td.pct,table.ing td.orig{color:var(--muted);font-size:13px;white-space:nowrap}
 table.ing tr.done td{opacity:.35;text-decoration:line-through}
@@ -113,8 +113,8 @@ tr.dragging{outline:2px solid #8a8a8a}
 .dlg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:20px}
 .dlg .box{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:340px}
 .dlg .box h3{margin:0 0 12px;font-size:17px}
-.dlg .row{display:flex;align-items:center;gap:6px}
-.dlg input{flex:1;padding:10px 12px;border-radius:10px;border:1px solid #c9d6c3;font-size:20px;font-weight:700;text-align:right}
+.dlg .row{display:flex;align-items:center;justify-content:center;gap:6px}
+.dlg input{width:130px;min-width:0;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #c9d6c3;font-size:20px;font-weight:700;text-align:right}
 .dlg .btns{display:flex;gap:8px;margin-top:14px}
 .dlg .btns button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:15px}
 .dlg .btns button.go{background:var(--green);color:#fff;border-color:var(--green)}
@@ -334,6 +334,9 @@ function fmtSteps(t) {
   return String(t).split("\n").map(l => /^\s*(PART\s*\d|步驟)/i.test(l) ? `<b class="sh">${esc(l)}</b>` : esc(l)).join("\n");
 }
 
+function selAll(el) {             // iPhone 的 select() 不可靠，用 setSelectionRange
+  try { el.select(); el.setSelectionRange(0, String(el.value).length); } catch (e) {}
+}
 function showRecipe(r) {
   const gItems = r.items.filter(i => i.g != null && (i.unit || "g").toLowerCase() === "g");
   const base = r.total || gItems.reduce((a, i) => a + i.g, 0) || 1;
@@ -345,10 +348,10 @@ function showRecipe(r) {
     </header>
     <div class="rhead"><h1>${esc(r.name)}</h1>${chips}<span class="rid">${esc(r.id)}</span></div>
     <div class="stick"><div class="scaler">
-      <span class="defc"><span class="dchip">★ 預設 ×<input id="defv" type="number" inputmode="decimal" min="0" step="any" value="1" aria-label="預設倍數"></span><button class="deflnk" id="defedit">改</button></span>
+      <span class="defc"><span class="dchip">★ 預設 ×<input id="defv" type="text" inputmode="decimal" autocomplete="off" value="1" aria-label="預設倍數"></span><button class="deflnk" id="defedit">改</button></span>
       <span class="quick">${[1, 2, 3].map(m => `<button data-m="${m}" class="${m === 1 ? "on" : ""}">×${m}</button>`).join("")}</span>
-      <span class="sg"><input id="mul" type="number" inputmode="decimal" min="0" step="any" value="1">倍</span>
-      <span class="sg"><input id="tg" type="number" inputmode="decimal" min="0" step="any" value="${Math.round(base * 10) / 10}">g</span>
+      <span class="sg"><input id="mul" type="text" inputmode="decimal" autocomplete="off" value="1">倍</span>
+      <span class="sg"><input id="tg" type="text" inputmode="decimal" autocomplete="off" value="${Math.round(base * 10) / 10}">g</span>
     </div><div class="anchor" id="anchor" style="display:none"></div></div>
     <table class="ing"><thead><tr><th>材料</th><th>比例</th><th>原配方</th><th>換算</th></tr></thead><tbody id="tb"></tbody></table>
     <div class="hint">點名稱劃掉（秤好的打勾用）｜點右邊克數，用這個食材的量換算｜按住 ⠿ 拖動排順序</div>
@@ -401,7 +404,10 @@ function showRecipe(r) {
     });
     tb.querySelectorAll(".grip").forEach(g => g.addEventListener("pointerdown", e => startDrag(e, g.closest("tr"))));
     paintGroups();
-    tb.querySelectorAll(".amtbtn").forEach(b => b.onclick = e => { e.stopPropagation(); askAnchor(+b.dataset.i); });
+    tb.querySelectorAll("tr[data-i] td.amt").forEach(td => td.onclick = e => {   // 整個換算格都算點克數
+      const b = td.querySelector(".amtbtn"); if (!b) return;
+      e.stopPropagation(); askAnchor(+b.dataset.i);
+    });
     tb.querySelectorAll("tr[data-i]").forEach(tr => tr.onclick = e => {
       if (e.target.closest("a") || e.target.closest(".amtbtn") || e.target.closest(".grip")) return;
       const i = +tr.dataset.i; done.has(i) ? done.delete(i) : done.add(i); tr.classList.toggle("done");
@@ -504,10 +510,10 @@ function showRecipe(r) {
     const d = document.createElement("div");
     d.className = "dlg";
     d.innerHTML = `<div class="box"><h3>${esc(it.name || "這個食材")}只有多少？</h3>
-      <div class="row"><input id="av" type="number" inputmode="decimal" min="0" step="any" value="${Math.round(ov * target / base * 100) / 100}"><b>${esc(u)}</b></div>
+      <div class="row"><input id="av" type="text" inputmode="decimal" autocomplete="off" value="${Math.round(ov * target / base * 100) / 100}"><b>${esc(u)}</b></div>
       <div class="btns"><button id="ac">取消</button><button class="go" id="ago">用這個算</button></div></div>`;
     document.body.appendChild(d);
-    const inp = d.querySelector("#av"); setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    const inp = d.querySelector("#av"); inp.focus(); selAll(inp);   // 必須在點擊當下 focus，iPhone 才會跳鍵盤
     const close = () => d.remove();
     d.onclick = e => { if (e.target === d) close(); };
     d.querySelector("#ac").onclick = close;
@@ -533,8 +539,8 @@ function showRecipe(r) {
   };
   [tg, mul].forEach(el => {          // 點進去就全選，直接打新數字取代
     let justFocused = false;
-    el.addEventListener("focus", () => { justFocused = true; setTimeout(() => el.select(), 0); });
-    el.addEventListener("pointerup", e => { if (justFocused) { e.preventDefault(); el.select(); justFocused = false; } });
+    el.addEventListener("focus", () => { justFocused = true; selAll(el); setTimeout(() => selAll(el), 0); });
+    el.addEventListener("pointerup", e => { if (justFocused) { e.preventDefault(); selAll(el); justFocused = false; } });
   });
   tg.oninput = () => { const v = parseFloat(tg.value); target = v > 0 ? v : base; sync("tg"); };
   mul.oninput = () => { const v = parseFloat(mul.value); target = base * (v > 0 ? v : 1); sync("mul"); };
@@ -558,8 +564,8 @@ function showRecipe(r) {
   const fitDef = () => { defv.style.width = Math.max(1.2, String(defv.value).length * 0.6 + 0.1) + "em"; };
   defv.addEventListener("input", fitDef);
   let justF = false;
-  defv.addEventListener("focus", () => { defFocused = true; justF = true; if (!defv.readOnly) setTimeout(() => defv.select(), 0); });
-  defv.addEventListener("pointerup", e => { if (justF && !defv.readOnly) { e.preventDefault(); defv.select(); } justF = false; });
+  defv.addEventListener("focus", () => { defFocused = true; justF = true; if (!defv.readOnly) { selAll(defv); setTimeout(() => selAll(defv), 0); } });
+  defv.addEventListener("pointerup", e => { if (justF && !defv.readOnly) { e.preventDefault(); selAll(defv); } justF = false; });
   async function commitDefault() {
     defFocused = false;
     const old = defaultMul(r) || 1, v = parseFloat(defv.value);
@@ -574,7 +580,7 @@ function showRecipe(r) {
   }
   defv.addEventListener("blur", () => { if (!defv.readOnly) commitDefault(); else defFocused = false; });
   defv.addEventListener("keydown", e => { if (e.key === "Enter") defv.blur(); });
-  document.getElementById("defedit").onclick = () => { defv.focus(); defv.select(); };
+  document.getElementById("defedit").onclick = () => { defv.focus(); selAll(defv); };
   draw();
   CUR = r;
   CURDEF = showDefault;
