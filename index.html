@@ -96,6 +96,8 @@ tr.srow td{padding:6px 4px 7px 10px!important;text-align:left!important;backgrou
 .sbox textarea{display:block;width:100%;box-sizing:border-box;border:none;background:transparent;color:inherit;font-size:15px;font-weight:600;padding:2px 0 0;line-height:1.4;resize:none;font-family:inherit;height:25px;outline:none;overflow:hidden}
 .sx{border:none;background:none;color:inherit;font-size:16px;padding:2px 8px;opacity:.6}
 .spill{border-radius:99px;padding:1px 8px;font-size:13px;font-weight:700;margin:0 2px;white-space:nowrap}
+.steps.empty{padding:0;border:none;background:none}
+.addhow{width:100%;padding:12px;border-radius:var(--r);border:1.5px dashed #cfc6b4;background:none;color:var(--muted);font-size:15px}
 .echips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .echips button{border:none;border-radius:99px;padding:6px 13px;font-size:14px;font-weight:700}
 .scf{display:flex;align-items:center;gap:8px;margin:6px 0 2px 30px;font-size:13px}
@@ -512,11 +514,7 @@ function showRecipe(r) {
   function renderArrBar() {
     const bar = document.getElementById("arrbar");
     if (!canEdit()) { bar.innerHTML = ""; return; }
-    bar.innerHTML = `<button class="addst" id="addst">＋ 新增步驟框</button><span class="amsg" id="amsg"></span>`;
-    bar.querySelector("#addst").onclick = () => {
-      seq.push({ s: "", id: newStepId() }); draw(); saveLayout();
-      const all = tb.querySelectorAll("tr.srow textarea"); const t = all[all.length - 1]; if (t) t.focus();
-    };
+    bar.innerHTML = `<span class="amsg" id="amsg"></span>`;
   }
   CURLAYOUT = () => {
     const was = arranging; arranging = canEdit();
@@ -785,6 +783,15 @@ function renderSteps(r, showOrig) {
   EDITING_STEPS = null;
   const p = pendingFor(r);
   const text = p && !showOrig ? p.text : r.steps;
+  box.style.display = "";
+  if (!text && !p) {                   // 沒有做法：只留「新增做法」按鈕（不能編輯就整塊不顯示）
+    box.classList.add("empty");
+    if (!canEdit()) { box.style.display = "none"; return; }
+    box.innerHTML = `<button id="editbtn" class="addhow">＋ 新增做法</button>`;
+    document.getElementById("editbtn").onclick = () => editSteps(r, "");
+    return;
+  }
+  box.classList.remove("empty");
   box.innerHTML = `<div class="head"><h3>做法</h3><span class="hbtns">${p ? `<button id="togorig" class="lnk">${showOrig ? "看目前的" : "看原本的"}</button>` : ""}${canEdit() ? `<button id="editbtn">${text ? "編輯" : "新增做法"}</button>` : ""}</span></div>
     ${text ? `<pre>${refsToHtml(fmtSteps(tidySteps(text)), CURSEQ)}</pre>` : ""}`;
   const t = document.getElementById("togorig"); if (t) t.onclick = () => renderSteps(r, !showOrig);
@@ -792,6 +799,7 @@ function renderSteps(r, showOrig) {
 }
 function editSteps(r, text) {
   const box = document.getElementById("stepsbox");
+  box.classList.remove("empty");
   box.innerHTML = `<div class="head"><h3>編輯做法</h3></div>
     <textarea id="etext"></textarea>
     <div class="echips" id="echips"></div>
