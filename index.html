@@ -786,7 +786,7 @@ function renderSteps(r, showOrig) {
   const p = pendingFor(r);
   const text = p && !showOrig ? p.text : r.steps;
   box.innerHTML = `<div class="head"><h3>做法</h3><span class="hbtns">${p ? `<button id="togorig" class="lnk">${showOrig ? "看目前的" : "看原本的"}</button>` : ""}${canEdit() ? `<button id="editbtn">${text ? "編輯" : "新增做法"}</button>` : ""}</span></div>
-    ${text ? `<pre>${refsToHtml(fmtSteps(tidySteps(text)), CURSEQ)}</pre>` : `<div class="none">做法還沒補上。</div>`}`;
+    ${text ? `<pre>${refsToHtml(fmtSteps(tidySteps(text)), CURSEQ)}</pre>` : ""}`;
   const t = document.getElementById("togorig"); if (t) t.onclick = () => renderSteps(r, !showOrig);
   const eb = document.getElementById("editbtn"); if (eb) eb.onclick = () => editSteps(r, p ? p.text : (r.steps || ""));
 }
