@@ -95,6 +95,8 @@ tr.srow td{padding:6px 4px 7px 10px!important;text-align:left!important;backgrou
 .stxt{font-size:15px;font-weight:600;line-height:1.4;white-space:pre-wrap;min-height:4px;padding-top:2px}
 .sbox textarea{display:block;width:100%;box-sizing:border-box;border:none;background:transparent;color:inherit;font-size:15px;font-weight:600;padding:2px 0 0;line-height:1.4;resize:none;font-family:inherit;height:25px;outline:none;overflow:hidden}
 .sx{border:none;background:none;color:inherit;font-size:16px;padding:2px 8px;opacity:.6}
+tr.srow.emp textarea{display:none}
+tr.srow.emp td{cursor:text}
 .spill{border-radius:99px;padding:1px 8px;font-size:13px;font-weight:700;margin:0 2px;white-space:nowrap}
 .steps.empty{padding:0;border:none;background:none}
 .addhow{width:100%;padding:12px;border-radius:var(--r);border:1.5px dashed #cfc6b4;background:none;color:var(--muted);font-size:15px}
@@ -406,7 +408,14 @@ function showRecipe(r) {
         ta.value = tok.s;
         const fit = () => { ta.style.height = "25px"; ta.style.height = Math.max(25, ta.scrollHeight + 2) + "px"; };
         ta.oninput = () => { tok.s = ta.value; fit(); saveLayout(2500); }; setTimeout(fit, 0);
-        ta.onblur = () => saveLayout(300);
+        const openTa = () => { tr.classList.remove("emp"); ta.focus(); fit(); };
+        tr._open = openTa;
+        if (!tok.s.trim()) tr.classList.add("emp");          // 沒內容就只顯示 PART，點一下才出現打字的那行
+        tr.querySelector("td").addEventListener("click", e => {
+          if (e.target.closest(".grip") || e.target.closest(".sx") || e.target.closest(".scf") || e.target === ta) return;
+          openTa();
+        });
+        ta.onblur = () => { saveLayout(300); if (!ta.value.trim()) tr.classList.add("emp"); };
         tr.querySelector(".sx").onclick = () => askDelStep(tr, tok);
       } else tr.querySelector(".stxt").textContent = tok.s.trim();
     });
@@ -475,7 +484,7 @@ function showRecipe(r) {
         seq.splice(seq.indexOf(tok) + 1, 0, nt); draw(); saveLayout();
         const row = [...tb.querySelectorAll("tr.srow")].find(x => seq[+x.dataset.k] === nt);
         const ta = row && row.querySelector("textarea");
-        if (ta) { ta.focus(); setTimeout(() => ta.focus(), 350); }   // 放開手指後再 focus 一次
+        if (ta) { row._open(); setTimeout(() => row._open(), 350); }   // 放開手指後再 focus 一次
       }, 1000);
     });
     tr.addEventListener("pointermove", e => { if (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8) cancel(); });
