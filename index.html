@@ -88,18 +88,25 @@ table.ing tr.done td{opacity:.35;text-decoration:line-through}
 tr.anch td{background:#fff8e1}
 table.ing tr.gi td{background:var(--gc)}
 table.ing tr.anch.gi td{background:#fff3c4}
-tr.srow td{padding:6px 8px!important;text-align:left!important;background:var(--gc,#f1ede4);color:var(--gd,#5a5246);border-bottom:1px solid var(--line)}
-.sbox{display:flex;align-items:flex-start;gap:8px}
-.plbl{font-size:12px;font-weight:700;white-space:nowrap;padding-top:5px}
-.stxt{flex:1;min-width:0;background:#fff;color:var(--ink);border-radius:8px;padding:5px 9px;font-size:15px;line-height:1.45;white-space:pre-wrap;min-height:20px}
-.stxt.empty{color:var(--muted)}
-.sbox textarea{flex:1;min-width:0;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:#fff;color:var(--ink);font-size:15px;padding:5px 9px;line-height:1.45;resize:none;font-family:inherit;height:32px}
-.sx{border:none;background:none;color:inherit;font-size:17px;padding:3px 4px;opacity:.75}
+tr.srow td{padding:6px 4px 7px 10px!important;text-align:left!important;background:var(--gc,#f1ede4);color:var(--gd,#5a5246);border-bottom:1px solid var(--line)}
+.sbox{display:flex;align-items:flex-start;gap:4px}
+.sbody{flex:1;min-width:0}
+.plbl{display:block;font-size:12px;font-weight:700;letter-spacing:.3px;line-height:1.3}
+.stxt{font-size:15px;font-weight:600;line-height:1.4;white-space:pre-wrap;min-height:4px;padding-top:2px}
+.sbox textarea{display:block;width:100%;box-sizing:border-box;border:none;background:transparent;color:inherit;font-size:15px;font-weight:600;padding:2px 0 0;line-height:1.4;resize:none;font-family:inherit;height:25px;outline:none}
+.sx{border:none;background:none;color:inherit;font-size:16px;padding:2px 8px;opacity:.6}
+.spill{border-radius:99px;padding:1px 8px;font-size:13px;font-weight:700;margin:0 2px;white-space:nowrap}
+.echips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.echips button{border:none;border-radius:99px;padding:6px 13px;font-size:14px;font-weight:700}
 .scf{display:flex;align-items:center;gap:8px;margin:6px 0 2px 30px;font-size:13px}
 .scf button{border-radius:8px;padding:5px 12px;font-size:13px;border:1px solid var(--line);background:#fff}
 .scf button.del{background:#c0392b;color:#fff;border-color:#c0392b}
-.grip{display:none;color:#a09a8e;font-size:20px;padding:0 6px 0 0;cursor:grab;touch-action:none;user-select:none;line-height:1}
-table.ing.arr .grip{display:inline-block}
+.grip{display:none;color:#a09a8e;font-size:20px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;line-height:1}
+table.ing.arr .grip{display:flex;position:absolute;left:0;top:0;bottom:0;width:38px;align-items:center;justify-content:center}
+table.ing.arr tr[data-k] td:first-child{position:relative;padding-left:40px!important}
+tr.srow .grip{color:inherit;opacity:.65}
+table.ing.arr tr[data-i]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+tr.press td{background-image:linear-gradient(rgba(0,0,0,.06),rgba(0,0,0,.06));transition:background-image 1s}
 table.ing.arr tr[data-k]{touch-action:pan-y}
 tr.dragging td{opacity:.8;outline:none}
 tr.dragging{outline:2px solid #8a8a8a}
@@ -367,9 +374,8 @@ function showRecipe(r) {
     let rows = "";
     seq.forEach((tok, si) => {
       if (tok.s != null) {
-        rows += `<tr class="srow" data-k="${si}"><td colspan="4"><div class="sbox"><span class="grip">⠿</span><span class="plbl"></span>${arranging
-          ? `<textarea rows="1" placeholder="上面這些要怎麼做"></textarea><button class="sx" aria-label="刪除步驟框">✕</button>`
-          : `<div class="stxt${tok.s.trim() ? "" : " empty"}"></div>`}</div></td></tr>`;
+        rows += `<tr class="srow" data-k="${si}"><td colspan="4"><span class="grip">⠿</span><div class="sbox"><div class="sbody"><span class="plbl"></span>${arranging
+          ? `<textarea rows="1"></textarea>` : `<div class="stxt"></div>`}</div>${arranging ? `<button class="sx" aria-label="刪除步驟框">✕</button>` : ""}</div></td></tr>`;
         return;
       }
       const idx = tok.i, it = r.items[idx];
@@ -383,7 +389,7 @@ function showRecipe(r) {
       const show = v => isGram(u) ? fmt(v) : fmtQty(v);
       const origV = hasQ ? it.q : it.g;
       const amt = origV == null ? "" : show(origV * k);
-      rows += `<tr data-i="${idx}" data-k="${si}" class="${done.has(idx) ? "done" : ""}${anchor && anchor.i === idx ? " anch" : ""}"><td><div class="iname"><span class="grip">⠿</span>${name}</div></td>
+      rows += `<tr data-i="${idx}" data-k="${si}" class="${done.has(idx) ? "done" : ""}${anchor && anchor.i === idx ? " anch" : ""}"><td><span class="grip">⠿</span><div class="iname">${name}</div></td>
         <td class="pct">${pct == null ? "" : (pct < 1 ? pct.toFixed(2) : pct.toFixed(1)) + "%"}</td>
         <td class="orig">${origV == null ? "" : show(origV) + " " + esc(u)}</td>
         <td class="amt">${amt ? `<button class="amtbtn" data-i="${idx}">${amt}<small>${esc(u)}</small></button>` : ""}</td></tr>`;
@@ -396,19 +402,22 @@ function showRecipe(r) {
       const ta = tr.querySelector("textarea");
       if (ta) {
         ta.value = tok.s;
-        const fit = () => { ta.style.height = "32px"; ta.style.height = Math.max(32, ta.scrollHeight + 2) + "px"; };
+        const fit = () => { ta.style.height = "25px"; ta.style.height = Math.max(25, ta.scrollHeight) + "px"; };
         ta.oninput = () => { tok.s = ta.value; fit(); saveLayout(2500); }; setTimeout(fit, 0);
         ta.onblur = () => saveLayout(300);
         tr.querySelector(".sx").onclick = () => askDelStep(tr, tok);
-      } else tr.querySelector(".stxt").textContent = tok.s.trim() || "（還沒寫）";
+      } else tr.querySelector(".stxt").textContent = tok.s.trim();
     });
+    CURSEQ = seq;
     tb.querySelectorAll(".grip").forEach(g => g.addEventListener("pointerdown", e => startDrag(e, g.closest("tr"))));
     paintGroups();
     tb.querySelectorAll("tr[data-i] td.amt").forEach(td => td.onclick = e => {   // 整個換算格都算點克數
       const b = td.querySelector(".amtbtn"); if (!b) return;
       e.stopPropagation(); askAnchor(+b.dataset.i);
     });
+    if (arranging) tb.querySelectorAll("tr[data-i]").forEach(tr => longPress(tr));
     tb.querySelectorAll("tr[data-i]").forEach(tr => tr.onclick = e => {
+      if (Date.now() - lpAt < 800) return;                 // 剛長按過，不要劃掉
       if (e.target.closest("a") || e.target.closest(".amtbtn") || e.target.closest(".grip")) return;
       const i = +tr.dataset.i; done.has(i) ? done.delete(i) : done.add(i); tr.classList.toggle("done");
     });
@@ -425,6 +434,8 @@ function showRecipe(r) {
       pending.forEach(x => { x.classList.add("gi"); x.style.setProperty("--gc", c + "8c"); }); pending = [];
     });
     pending.forEach(x => { x.classList.remove("gi"); x.style.removeProperty("--gc"); });
+    CURSEQ = [...tb.querySelectorAll("tr[data-k]")].map(x => seq[+x.dataset.k]);
+    refreshStepRefs();
   }
   function startDrag(e, tr) {
     e.preventDefault(); tr.classList.add("dragging");
@@ -447,6 +458,27 @@ function showRecipe(r) {
       draw(); saveLayout();
     };
     document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+  }
+  let lpAt = 0;
+  function longPress(tr) {           // 長按材料 1 秒 → 在它下面加步驟框
+    let tm = null, sx = 0, sy = 0;
+    const cancel = () => { clearTimeout(tm); tr.classList.remove("press"); };
+    tr.addEventListener("pointerdown", e => {
+      if (e.target.closest(".grip") || e.target.closest("a")) return;
+      sx = e.clientX; sy = e.clientY; tr.classList.add("press");
+      tm = setTimeout(() => {
+        tr.classList.remove("press"); lpAt = Date.now();
+        if (navigator.vibrate) navigator.vibrate(30);
+        const tok = seq[+tr.dataset.k], nt = { s: "", id: newStepId() };
+        seq.splice(seq.indexOf(tok) + 1, 0, nt); draw(); saveLayout();
+        const row = [...tb.querySelectorAll("tr.srow")].find(x => seq[+x.dataset.k] === nt);
+        const ta = row && row.querySelector("textarea");
+        if (ta) { ta.focus(); setTimeout(() => ta.focus(), 350); }   // 放開手指後再 focus 一次
+      }, 1000);
+    });
+    tr.addEventListener("pointermove", e => { if (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8) cancel(); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => tr.addEventListener(ev, cancel));
+    tr.addEventListener("contextmenu", e => e.preventDefault());
   }
   let undoT = null;
   function askDelStep(tr, tok) {
@@ -482,7 +514,7 @@ function showRecipe(r) {
     if (!canEdit()) { bar.innerHTML = ""; return; }
     bar.innerHTML = `<button class="addst" id="addst">＋ 新增步驟框</button><span class="amsg" id="amsg"></span>`;
     bar.querySelector("#addst").onclick = () => {
-      seq.push({ s: "" }); draw(); saveLayout();
+      seq.push({ s: "", id: newStepId() }); draw(); saveLayout();
       const all = tb.querySelectorAll("tr.srow textarea"); const t = all[all.length - 1]; if (t) t.focus();
     };
   }
@@ -591,7 +623,7 @@ function showRecipe(r) {
 
 // ---------- 網站上編輯做法：加密後存成 GitHub Issues 的留言 ----------
 const EDIT_TITLE = "notes";
-let CURLAYOUT = null, CURDEF = null, CUR = null, EDITKEY = null, EDITS = [], EDIT_ISSUE = null, EDITS_READY = false, EXCELHASH = {};
+let CURSEQ = [], CURLAYOUT = null, CURDEF = null, CUR = null, EDITKEY = null, EDITS = [], EDIT_ISSUE = null, EDITS_READY = false, EXCELHASH = {};
 const normSteps = t => String(t || "").replace(/\r/g, "").split("\n").map(x => x.trim()).filter(Boolean).join("\n");
 async function hashSteps(t) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normSteps(t)));
@@ -682,8 +714,9 @@ function seqFor(r) {
   if (!last || !Array.isArray(last.layout)) return natural;
   const keys = itemKeys(r), pos = {}; keys.forEach((k, i) => pos[k] = i);
   const used = new Set(), out = [];
+  let sn = 0;
   last.layout.forEach(t => {
-    if (t.s != null) out.push({ s: String(t.s) });
+    if (t.s != null) { sn++; out.push({ s: String(t.s), id: t.id || "p" + sn }); }
     else if (t.k in pos && !used.has(pos[t.k])) { used.add(pos[t.k]); out.push({ i: pos[t.k] }); }
   });
   r.items.forEach((_, i) => { if (!used.has(i)) out.push({ i }); });   // Excel 新加的材料放最後
@@ -691,7 +724,49 @@ function seqFor(r) {
 }
 function seqToLayout(r, seq) {
   const keys = itemKeys(r);
-  return seq.map(t => t.s != null ? { s: t.s } : { k: keys[t.i] });
+  return seq.map(t => t.s != null ? { s: t.s, id: t.id } : { k: keys[t.i] });
+}
+function newStepId() { return "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+function stepParts(seq) {          // 步驟框 id → { n: PART 幾, c: [底色, 字色] }
+  const m = {}; let n = 0;
+  (seq || []).forEach(t => { if (t.s != null) { m[t.id] = { n: ++n, c: STEP_COLS[(n - 1) % STEP_COLS.length] }; } });
+  return m;
+}
+// 做法裡用 ⟦步驟框id⟧ 記住指到哪個步驟框；顯示／編輯時換成 PART 幾，順序變了號碼跟著變
+function refsToEdit(text, seq) { const m = stepParts(seq); return String(text).replace(/⟦(\w+)⟧/g, (a, id) => m[id] ? "【PART " + m[id].n + "】" : ""); }
+function editToRefs(text, seq) {
+  const m = stepParts(seq), byN = {}; Object.keys(m).forEach(id => byN[m[id].n] = id);
+  return String(text).replace(/【PART\s*(\d+)】/g, (a, n) => byN[n] ? "⟦" + byN[n] + "⟧" : a);
+}
+function refsToHtml(html, seq) {
+  const m = stepParts(seq);
+  return html.replace(/⟦(\w+)⟧/g, (a, id) => m[id] ? `<span class="spill" style="background:${m[id].c[0]};color:${m[id].c[1]}">PART ${m[id].n}</span>` : "");
+}
+let EDITING_STEPS = null;          // 正在編輯做法時：{ r, ta, chips, seqAtOpen }
+let STEPSIG = null;
+function refreshStepRefs() {
+  if (!CUR) return;
+  const sig = CUR.id + "|" + CURSEQ.filter(t => t.s != null).map(t => t.id).join(",");
+  if (sig === STEPSIG) return;           // 步驟框順序沒變就不用重畫（避免打字時被打斷）
+  STEPSIG = sig;
+  if (EDITING_STEPS && EDITING_STEPS.r === CUR && document.body.contains(EDITING_STEPS.ta)) {
+    const E = EDITING_STEPS, raw = editToRefs(E.ta.value, E.seq);
+    E.seq = CURSEQ.slice(); E.ta.value = refsToEdit(raw, E.seq); renderEChips();
+  } else renderSteps(CUR);
+}
+function renderEChips() {
+  const E = EDITING_STEPS; if (!E) return;
+  const m = stepParts(E.seq);
+  E.chips.innerHTML = Object.keys(m).map(id => `<button data-n="${m[id].n}" style="background:${m[id].c[0]};color:${m[id].c[1]}">PART ${m[id].n}</button>`).join("");
+  E.chips.querySelectorAll("button").forEach(b => {
+    b.addEventListener("pointerdown", e => e.preventDefault());   // 不要讓文字框失去游標、鍵盤收起來
+    b.onclick = () => {
+      const ta = E.ta, tok = "【PART " + b.dataset.n + "】";
+      const st = ta.selectionStart ?? ta.value.length, en = ta.selectionEnd ?? st;
+      ta.value = ta.value.slice(0, st) + tok + ta.value.slice(en);
+      ta.focus(); ta.setSelectionRange(st + tok.length, st + tok.length);
+    };
+  });
 }
 function defaultMul(r) {
   const mine = EDITS.filter(e => e.kind === "mul" && e.id === r.id).sort((a, b) => String(a.t).localeCompare(String(b.t)));
@@ -707,10 +782,11 @@ async function postEdit(e) {
 function renderSteps(r, showOrig) {
   const box = document.getElementById("stepsbox");
   if (!box || CUR !== r) return;
+  EDITING_STEPS = null;
   const p = pendingFor(r);
   const text = p && !showOrig ? p.text : r.steps;
   box.innerHTML = `<div class="head"><h3>做法</h3><span class="hbtns">${p ? `<button id="togorig" class="lnk">${showOrig ? "看目前的" : "看原本的"}</button>` : ""}${canEdit() ? `<button id="editbtn">${text ? "編輯" : "新增做法"}</button>` : ""}</span></div>
-    ${text ? `<pre>${fmtSteps(tidySteps(text))}</pre>` : `<div class="none">做法還沒補上。</div>`}`;
+    ${text ? `<pre>${refsToHtml(fmtSteps(tidySteps(text)), CURSEQ)}</pre>` : `<div class="none">做法還沒補上。</div>`}`;
   const t = document.getElementById("togorig"); if (t) t.onclick = () => renderSteps(r, !showOrig);
   const eb = document.getElementById("editbtn"); if (eb) eb.onclick = () => editSteps(r, p ? p.text : (r.steps || ""));
 }
@@ -718,13 +794,16 @@ function editSteps(r, text) {
   const box = document.getElementById("stepsbox");
   box.innerHTML = `<div class="head"><h3>編輯做法</h3></div>
     <textarea id="etext"></textarea>
+    <div class="echips" id="echips"></div>
     <div class="ebtns"><button id="ecancel">取消</button><button class="go" id="esave">送出</button></div>
     <div class="emsg" id="emsg"></div>`;
   const ta = document.getElementById("etext"), msg = document.getElementById("emsg");
-  ta.value = text;
+  EDITING_STEPS = { r, ta, chips: document.getElementById("echips"), seq: CURSEQ.slice() };
+  ta.value = refsToEdit(text, EDITING_STEPS.seq);
+  renderEChips();
   document.getElementById("ecancel").onclick = () => renderSteps(r);
   document.getElementById("esave").onclick = async () => {
-    const newText = ta.value.replace(/\s+$/, "");
+    const newText = editToRefs(ta.value, EDITING_STEPS ? EDITING_STEPS.seq : CURSEQ).replace(/\s+$/, "");
     if (!normSteps(newText)) { msg.textContent = "做法不能是空的"; return; }
     if (normSteps(newText) === normSteps(text)) { msg.textContent = "內容沒有改變"; return; }
     const btn = document.getElementById("esave"); btn.disabled = true; msg.style.color = "var(--muted)"; msg.textContent = "送出中…";
