@@ -105,7 +105,7 @@ tr.srow.emp td{cursor:text}
 .scf{display:flex;align-items:center;gap:8px;margin:6px 0 2px 30px;font-size:13px}
 .scf button{border-radius:8px;padding:5px 12px;font-size:13px;border:1px solid var(--line);background:#fff}
 .scf button.del{background:#c0392b;color:#fff;border-color:#c0392b}
-.grip{display:none;color:#a09a8e;font-size:20px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;line-height:1}
+.grip{display:none;color:#a09a8e;font-size:20px;cursor:grab;touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;line-height:1}
 table.ing.arr .grip{display:flex;position:absolute;left:0;top:0;bottom:0;width:38px;align-items:center;justify-content:center}
 table.ing.arr tr[data-k] td:first-child{position:relative;padding-left:40px!important}
 tr.srow .grip{color:inherit;opacity:.65}
@@ -114,6 +114,7 @@ tr.press td{background-image:linear-gradient(rgba(0,0,0,.06),rgba(0,0,0,.06));tr
 table.ing.arr tr[data-k]{touch-action:pan-y}
 tr.dragging td{opacity:.8;outline:none}
 tr.dragging{outline:2px solid #8a8a8a}
+tr.gholding .grip{color:#3d5a35;transform:scale(1.25);transition:transform .4s}
 .arrbar{display:flex;gap:8px;align-items:center;margin:8px 0 0;flex-wrap:wrap}
 .arrbar button{border-radius:10px;padding:7px 12px;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .arrbar button.go{background:var(--green);color:#fff;border-color:var(--green)}
@@ -420,7 +421,7 @@ function showRecipe(r) {
       } else tr.querySelector(".stxt").textContent = tok.s.trim();
     });
     CURSEQ = seq;
-    tb.querySelectorAll(".grip").forEach(g => g.addEventListener("pointerdown", e => startDrag(e, g.closest("tr"))));
+    tb.querySelectorAll(".grip").forEach(setupGrip);
     paintGroups();
     tb.querySelectorAll("tr[data-i] td.amt").forEach(td => td.onclick = e => {   // 整個換算格都算點克數
       const b = td.querySelector(".amtbtn"); if (!b) return;
@@ -448,27 +449,51 @@ function showRecipe(r) {
     CURSEQ = [...tb.querySelectorAll("tr[data-k]")].map(x => seq[+x.dataset.k]);
     refreshStepRefs();
   }
-  function startDrag(e, tr) {
-    e.preventDefault(); tr.classList.add("dragging");
-    const tot = tb.querySelector("tr.tot");
-    const mv = ev => {
-      const y = ev.clientY; let placed = false;
-      for (const s of tb.querySelectorAll("tr[data-k]")) {
-        if (s === tr) continue;
-        const b = s.getBoundingClientRect();
-        if (y < b.top + b.height / 2) { tb.insertBefore(tr, s); placed = true; break; }
-      }
-      if (!placed) tb.insertBefore(tr, tot);
-      paintGroups();
-      if (y < 60) window.scrollBy(0, -12); else if (y > innerHeight - 60) window.scrollBy(0, 12);
-    };
-    const up = () => {
-      document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up);
-      tr.classList.remove("dragging");
-      seq = [...tb.querySelectorAll("tr[data-k]")].map(x => seq[+x.dataset.k]);
-      draw(); saveLayout();
-    };
-    document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+  // 拖動：手指要先在 ⠿ 上按住 0.4 秒才開始拖（避免捲動時誤拖）；滑鼠直接拖
+  const HOLD_MS = 400;
+  let dragTr = null;
+  function moveDragTo(y) {
+    const tr = dragTr, tot = tb.querySelector("tr.tot"); let placed = false;
+    for (const s of tb.querySelectorAll("tr[data-k]")) {
+      if (s === tr) continue;
+      const b = s.getBoundingClientRect();
+      if (y < b.top + b.height / 2) { tb.insertBefore(tr, s); placed = true; break; }
+    }
+    if (!placed) tb.insertBefore(tr, tot);
+    paintGroups();
+    if (y < 60) window.scrollBy(0, -12); else if (y > innerHeight - 60) window.scrollBy(0, 12);
+  }
+  function endDrag() {
+    if (!dragTr) return;
+    dragTr.classList.remove("dragging"); dragTr = null;
+    seq = [...tb.querySelectorAll("tr[data-k]")].map(x => seq[+x.dataset.k]);
+    draw(); saveLayout();
+  }
+  function beginDrag(tr) { dragTr = tr; tr.classList.remove("gholding"); tr.classList.add("dragging"); if (navigator.vibrate) navigator.vibrate(20); }
+  function setupGrip(g) {
+    const tr = g.closest("tr");
+    g.addEventListener("pointerdown", e => {
+      if (e.pointerType !== "mouse") return;            // 觸控交給下面的 touch 事件
+      e.preventDefault(); beginDrag(tr);
+      const mv = ev => moveDragTo(ev.clientY);
+      const up = () => { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); endDrag(); };
+      document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+    });
+    let tm = null, sx = 0, sy = 0;
+    const cancelHold = () => { clearTimeout(tm); tm = null; tr.classList.remove("gholding"); };
+    g.addEventListener("touchstart", e => {
+      const t = e.touches[0]; sx = t.clientX; sy = t.clientY;
+      tr.classList.add("gholding");
+      tm = setTimeout(() => { tm = null; beginDrag(tr); }, HOLD_MS);
+    }, { passive: true });
+    g.addEventListener("touchmove", e => {
+      const t = e.touches[0];
+      if (dragTr === tr) { e.preventDefault(); moveDragTo(t.clientY); return; }   // 拖動中：不要捲動畫面
+      if (tm && (Math.abs(t.clientX - sx) > 8 || Math.abs(t.clientY - sy) > 8)) cancelHold();  // 還沒按滿就滑 → 當作捲動
+    }, { passive: false });
+    const fin = () => { cancelHold(); if (dragTr === tr) endDrag(); };
+    g.addEventListener("touchend", fin); g.addEventListener("touchcancel", fin);
+    g.addEventListener("contextmenu", e => e.preventDefault());
   }
   let lpAt = 0;
   function longPress(tr) {           // 長按材料 1 秒 → 在它下面加步驟框
