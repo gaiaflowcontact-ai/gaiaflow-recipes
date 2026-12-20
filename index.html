@@ -94,8 +94,7 @@ tr.srow td{padding:6px 4px 7px 10px!important;text-align:left!important;backgrou
 .plbl{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.3px;line-height:1.3;background:rgba(255,255,255,.62);padding:1px 8px;border-radius:99px;position:absolute;left:-8px;top:2px}
 .stxt{font-size:15px;font-weight:600;line-height:1.4;white-space:pre-wrap;min-height:21px;padding-top:0}
 .sbox textarea{display:block;width:100%;box-sizing:border-box;border:none;background:transparent;color:inherit;font-size:15px;font-weight:600;padding:0;line-height:1.4;resize:none;font-family:inherit;height:25px;outline:none;overflow:hidden}
-.stot{font-size:20px;font-weight:700;white-space:nowrap;padding:0 6px 0 8px;line-height:1.1;align-self:center}
-.stot small{font-size:12px;font-weight:400;margin-left:1px}
+.stot{font-size:12px;font-weight:600;white-space:nowrap;padding:3px 8px 0 8px;line-height:1.2;align-self:flex-start;opacity:.9}
 tr.srow{-webkit-touch-callout:none}
 tr.srow.emp textarea{display:none}
 tr.srow.emp td{cursor:text}
@@ -455,10 +454,11 @@ function showRecipe(r) {
       pending.forEach(x => {
         x.classList.add("gi"); x.style.setProperty("--gc", c + "8c");
         const it = r.items[+x.dataset.i];
-        if (it && it.g != null && (it.unit || "g").toLowerCase() === "g") { sum += it.g * target / base; has = true; }
+        const spoon = it && it.q != null && !isGram(it.qu || it.unit || "g");   // 網站上顯示成 tsp、tbsp 的不算
+        if (it && !spoon && it.g != null && (it.unit || "g").toLowerCase() === "g") { sum += it.g * target / base; has = true; }
       });
       pending = [];
-      const st = tr.querySelector(".stot"); if (st) st.innerHTML = has ? `${fmt(sum)}<small>g</small>` : "";
+      const st = tr.querySelector(".stot"); if (st) st.textContent = has ? `共 ${fmt(sum)} g` : "";
     });
     pending.forEach(x => { x.classList.remove("gi"); x.style.removeProperty("--gc"); });
     CURSEQ = [...tb.querySelectorAll("tr[data-k]")].map(x => seq[+x.dataset.k]);
