@@ -323,8 +323,7 @@ function fmt1(g) {                 // 保留一位小數（小計用，不要自
 function fmt(g) {
   if (g == null || isNaN(g)) return "";
   if (g === 0) return "0";
-  if (g < 10) return (Math.round(g * 10) / 10).toString();
-  return Math.round(g).toLocaleString("en-US");
+  return (Math.round(g * 10) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 });   // 一律保留一位小數
 }
 
 let wakeLock = null;
