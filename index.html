@@ -78,7 +78,7 @@ table.ing tr.done td{opacity:.35;text-decoration:line-through}
 .iname a{color:var(--green);font-weight:600}
 .tot td{font-weight:700;background:#faf7ef}
 .hint{font-size:12px;color:var(--muted);margin:6px 2px 0}
-.steps{margin-top:18px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.steps{margin-top:10px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
 .steps h3{margin:0 0 8px;font-size:15px;color:var(--green)}
 .steps pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:16px;line-height:1.7}
 .steps pre b.sh{font-weight:700;text-decoration:underline;text-underline-offset:3px}
@@ -120,11 +120,11 @@ table.ing.arr tr[data-k]{touch-action:pan-y}
 tr.dragging td{opacity:.8;outline:none}
 tr.dragging{outline:2px solid #8a8a8a}
 tr.gholding .grip{color:#3d5a35;transform:scale(1.25);transition:transform .4s}
-.arrbar{display:flex;gap:8px;align-items:center;margin:8px 0 0;flex-wrap:wrap}
+.arrbar{position:relative;height:0;margin:0}
 .arrbar button{border-radius:10px;padding:7px 12px;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .arrbar button.go{background:var(--green);color:#fff;border-color:var(--green)}
 .arrbar button.addst{border:1.5px dashed #cfc6b4;flex:1}
-.arrbar .amsg{font-size:13px;color:var(--muted)}
+.arrbar .amsg{position:absolute;right:4px;top:-1px;font-size:12px;color:var(--muted);background:var(--bg);padding:0 4px;border-radius:6px}
 .undo{display:flex;align-items:center;justify-content:space-between;background:#3a3a36;color:#fff;border-radius:10px;padding:8px 12px;font-size:13px;margin-top:8px}
 .undo button{background:none;border:none;color:#ffd27a;font-size:13px}
 .dlg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:20px}
