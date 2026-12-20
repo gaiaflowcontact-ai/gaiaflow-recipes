@@ -316,6 +316,10 @@ function showList() {
   document.getElementById("logout").onclick = () => { store.del(KEY_PW); DATA = null; showLock(); };
 }
 
+function fmt1(g) {                 // 保留一位小數（小計用，不要自己變整數）
+  const v = Math.round(g * 10) / 10;
+  return v.toLocaleString("en-US", { maximumFractionDigits: 1 });
+}
 function fmt(g) {
   if (g == null || isNaN(g)) return "";
   if (g === 0) return "0";
@@ -458,7 +462,7 @@ function showRecipe(r) {
         if (it && !spoon && it.g != null && (it.unit || "g").toLowerCase() === "g") { sum += it.g * target / base; has = true; }
       });
       pending = [];
-      const st = tr.querySelector(".stot"); if (st) st.innerHTML = has ? `<span>小計</span>${fmt(sum)} g` : "";
+      const st = tr.querySelector(".stot"); if (st) st.innerHTML = has ? `<span>小計</span>${fmt1(sum)} g` : "";
     });
     pending.forEach(x => { x.classList.remove("gi"); x.style.removeProperty("--gc"); });
     CURSEQ = [...tb.querySelectorAll("tr[data-k]")].map(x => seq[+x.dataset.k]);
