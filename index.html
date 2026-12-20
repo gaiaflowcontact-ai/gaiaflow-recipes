@@ -94,7 +94,9 @@ tr.srow td{padding:6px 4px 7px 10px!important;text-align:left!important;backgrou
 .plbl{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.3px;line-height:1.3;background:rgba(255,255,255,.62);padding:1px 8px;border-radius:99px;position:absolute;left:-8px;top:2px}
 .stxt{font-size:15px;font-weight:600;line-height:1.4;white-space:pre-wrap;min-height:21px;padding-top:0}
 .sbox textarea{display:block;width:100%;box-sizing:border-box;border:none;background:transparent;color:inherit;font-size:15px;font-weight:600;padding:0;line-height:1.4;resize:none;font-family:inherit;height:25px;outline:none;overflow:hidden}
-.sx{border:none;background:none;color:inherit;font-size:16px;padding:2px 8px;opacity:.6}
+.stot{font-size:20px;font-weight:700;white-space:nowrap;padding:0 6px 0 8px;line-height:1.1;align-self:center}
+.stot small{font-size:12px;font-weight:400;margin-left:1px}
+tr.srow{-webkit-touch-callout:none}
 tr.srow.emp textarea{display:none}
 tr.srow.emp td{cursor:text}
 .hint2{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;row-gap:1px}
@@ -383,7 +385,7 @@ function showRecipe(r) {
     seq.forEach((tok, si) => {
       if (tok.s != null) {
         rows += `<tr class="srow" data-k="${si}"><td colspan="4"><span class="grip">⠿</span><div class="sbox"><div class="sbody"><span class="plbl"></span>${arranging
-          ? `<textarea rows="1"></textarea>` : `<div class="stxt"></div>`}</div>${arranging ? `<button class="sx" aria-label="刪除步驟框">✕</button>` : ""}</div></td></tr>`;
+          ? `<textarea rows="1"></textarea>` : `<div class="stxt"></div>`}</div><span class="stot"></span></div></td></tr>`;
         return;
       }
       const idx = tok.i, it = r.items[idx];
@@ -416,11 +418,12 @@ function showRecipe(r) {
         tr._open = openTa;
         if (!tok.s.trim()) tr.classList.add("emp");          // 沒內容就只顯示 PART，點一下才出現打字的那行
         tr.querySelector("td").addEventListener("click", e => {
-          if (e.target.closest(".grip") || e.target.closest(".sx") || e.target.closest(".scf") || e.target === ta) return;
+          if (Date.now() - lpAt < 800) return;               // 剛長按過（刪除確認），不要打開打字行
+          if (e.target.closest(".grip") || e.target.closest(".scf") || e.target === ta) return;
           openTa();
         });
         ta.onblur = () => { saveLayout(300); if (!ta.value.trim()) tr.classList.add("emp"); };
-        tr.querySelector(".sx").onclick = () => askDelStep(tr, tok);
+        stepLongPress(tr, tok);
       } else tr.querySelector(".stxt").textContent = tok.s.trim();
     });
     CURSEQ = seq;
@@ -448,7 +451,14 @@ function showRecipe(r) {
       const lb = tr.querySelector(".plbl"); lb.textContent = "PART " + part;
       const ind = (lb.offsetWidth - 8 + 7) + "px";        // 文字從膠囊右邊同一行開始
       const tx = tr.querySelector("textarea, .stxt"); if (tx) tx.style.textIndent = ind;
-      pending.forEach(x => { x.classList.add("gi"); x.style.setProperty("--gc", c + "8c"); }); pending = [];
+      let sum = 0, has = false;                           // 這一步用到的材料總克數（只算 g，跟著倍數）
+      pending.forEach(x => {
+        x.classList.add("gi"); x.style.setProperty("--gc", c + "8c");
+        const it = r.items[+x.dataset.i];
+        if (it && it.g != null && (it.unit || "g").toLowerCase() === "g") { sum += it.g * target / base; has = true; }
+      });
+      pending = [];
+      const st = tr.querySelector(".stot"); if (st) st.innerHTML = has ? `${fmt(sum)}<small>g</small>` : "";
     });
     pending.forEach(x => { x.classList.remove("gi"); x.style.removeProperty("--gc"); });
     CURSEQ = [...tb.querySelectorAll("tr[data-k]")].map(x => seq[+x.dataset.k]);
@@ -501,6 +511,23 @@ function showRecipe(r) {
     g.addEventListener("contextmenu", e => e.preventDefault());
   }
   let lpAt = 0;
+  function stepLongPress(tr, tok) {   // 長按步驟框 1 秒 → 問要不要刪除
+    let tm = null, sx = 0, sy = 0;
+    const cancel = () => { clearTimeout(tm); tr.classList.remove("press"); };
+    tr.addEventListener("pointerdown", e => {
+      if (e.target.closest(".grip") || e.target.closest(".scf") || (e.target.tagName === "TEXTAREA" && document.activeElement === e.target)) return;
+      sx = e.clientX; sy = e.clientY; tr.classList.add("press");
+      tm = setTimeout(() => {
+        tr.classList.remove("press"); lpAt = Date.now();
+        if (navigator.vibrate) navigator.vibrate(30);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        askDelStep(tr, tok);
+      }, 1000);
+    });
+    tr.addEventListener("pointermove", e => { if (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8) cancel(); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => tr.addEventListener(ev, cancel));
+    tr.addEventListener("contextmenu", e => e.preventDefault());
+  }
   function longPress(tr) {           // 長按材料 1 秒 → 在它下面加步驟框
     let tm = null, sx = 0, sy = 0;
     const cancel = () => { clearTimeout(tm); tr.classList.remove("press"); };
