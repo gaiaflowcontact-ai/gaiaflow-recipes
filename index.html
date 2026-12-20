@@ -41,7 +41,8 @@ h2.sec{font-size:14px;color:var(--muted);margin:20px 2px 8px;font-weight:600;let
 .empty{color:var(--muted);padding:24px 4px;text-align:center}
 /* recipe page */
 .back{border:none;background:none;color:var(--green);font-size:16px;padding:6px 0;font-weight:600}
-.rhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:4px 0 0}
+.rhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:4px 0 0;position:relative;padding-right:62px;min-height:54px}
+.ricon{position:absolute;right:0;top:50%;width:56px;height:56px;transform:translateY(-50%)}
 .rhead h1{font-size:22px;margin:0;line-height:1.25}
 .rid{color:var(--muted);font-size:13px}
 .chip{font-size:12px;padding:3px 9px;border-radius:99px;white-space:nowrap}
@@ -172,6 +173,7 @@ tr.gholding .grip{color:#3d5a35;transform:scale(1.25);transition:transform .4s}
 </head>
 <body>
 <div id="app"></div>
+<script src="icons.js"></script>
 <script>
 "use strict";
 const $app = document.getElementById("app");
@@ -365,7 +367,7 @@ function showRecipe(r) {
     <header class="top" style="position:static;border:none;padding-bottom:0">
       <button class="back" id="back">‹ 返回</button>
     </header>
-    <div class="rhead"><h1>${esc(r.name)}</h1><span class="rid">${esc(r.id)}</span></div>
+    <div class="rhead"><h1>${esc(r.name)}</h1><span class="rid">${esc(r.id)}</span>${window.recipeIcon ? recipeIcon(r) : ""}</div>
     <div class="stick"><div class="scaler">
       <span class="defc"><span class="dchip">★ 預設 ×<input id="defv" type="text" inputmode="decimal" autocomplete="off" value="1" aria-label="預設倍數"></span><button class="deflnk" id="defedit">改</button></span>
       <span class="quick">${[1, 2, 3].map(m => `<button data-m="${m}" class="${m === 1 ? "on" : ""}">×${m}</button>`).join("")}</span>
