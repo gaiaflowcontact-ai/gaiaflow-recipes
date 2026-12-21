@@ -1,8 +1,6 @@
-2026-12-21 02:04 UTC
+2026-12-21 08:55 UTC
 連結格式：長度 93，1drv.ms 新版資料夾連結
-方法A 失敗：HTTPError HTTP Error 403: Forbidden
-方法B 失敗：RuntimeError 不是 zip（text/html; charset=utf-8，145596 bytes）
-方法C 失敗：HTTPError HTTP Error 401: Unauthorized
-方法D 失敗：HTTPError HTTP Error 999: Custom
-方法E 失敗：HTTPError HTTP Error 999: Custom
-全部失敗
+方法A 成功，98 個檔
+配料分類表：38574 bytes，zip=True
+壞掉的配料檔：0 個 []
+62 個配料（21 個有做法），缺檔：無，網站修改待寫回 7 筆
